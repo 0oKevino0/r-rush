@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>r-Rush · Stats Ch. 3 Review</title>
+<meta name="description" content="Live multiplayer review game for Statistics Chapter 3: Describing Relationships.">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+:root{
+  --bg:#0d1330; --panel:#18214b; --panel2:#1f2a5c; --line:#2f3b78; --ink:#f3f5ff; --muted:#a6b0d6;
+  --brand:#2dd4bf; --brand2:#a78bfa; --ok:#22c55e; --bad:#f05252; --gold:#fbbf24;
+  --c0:#e5484d; --c1:#3b82f6; --c2:#d99a0b; --c3:#16a34a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(1100px 650px at 85% -10%,#2a2f86 0,transparent 60%),radial-gradient(900px 600px at -10% 110%,#0f4c5c 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+body{min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;color:inherit}
+button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit}
+.hidden{display:none!important}
+.logo{font-weight:900;letter-spacing:-.02em;font-size:1.6em;line-height:1}
+.logo i{font-family:Georgia,"Times New Roman",serif;color:var(--brand);font-weight:700}
+.logo span{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.primary{background:linear-gradient(135deg,var(--brand),#22b8a6);color:#04211d;font-weight:800;padding:.7em 1.4em;box-shadow:0 6px 0 #138a7c}
+.primary:active{transform:translateY(3px);box-shadow:0 3px 0 #138a7c}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--muted);padding:.45em .9em;font-weight:600}
+.ghost:hover{border-color:var(--brand);color:var(--ink)}
+.tag{display:inline-block;background:var(--brand2);color:#1b1140;font-weight:800;border-radius:999px;padding:.15em .7em;font-size:.8em;margin-left:.4em;vertical-align:middle}
+
+/* ---------- landing / phone ---------- */
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{background:rgba(24,33,75,.92);border:1px solid var(--line);border-radius:22px;padding:28px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.card h1{margin:.2em 0 .1em;font-size:1.25em}
+.card p{color:var(--muted);margin:.3em 0 1.2em;line-height:1.45}
+.field{display:block;margin:0 0 14px}
+.field span{display:block;font-size:.85em;color:var(--muted);margin-bottom:6px;font-weight:600}
+.field input{width:100%;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:#0f1638;color:var(--ink);font-size:1.15em;outline:none}
+.field input:focus{border-color:var(--brand)}
+.field input.code{letter-spacing:.35em;font-weight:800;text-align:center;font-size:1.6em}
+.card .primary{width:100%;font-size:1.15em;margin-top:6px}
+.err{color:#ffb4b4;min-height:1.3em;font-size:.92em;margin-top:10px}
+.small{font-size:.9em;color:var(--muted)}
+.small a{color:var(--brand)}
+.phone{max-width:560px;margin:0 auto;padding:12px 14px 28px;min-height:100vh;display:flex;flex-direction:column}
+.pbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;color:var(--muted);font-size:.95em;padding:4px 2px 10px}
+.pbar .me{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+.tbar{height:8px;border-radius:99px;background:#26306a;overflow:hidden;margin-bottom:12px}
+.tbar>div{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));width:100%;transition:width .2s linear}
+.ptopic{font-size:.8em;text-transform:uppercase;letter-spacing:.08em;color:var(--brand);font-weight:800;margin-bottom:6px}
+.pstem{font-size:1.08em;line-height:1.4;font-weight:600;margin-bottom:10px}
+.pfig{background:var(--panel);border-radius:14px;padding:6px;margin-bottom:10px}
+.pchoices{display:grid;gap:10px;margin-top:auto}
+.pchoice{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 14px;min-height:62px;font-weight:700;font-size:1em;line-height:1.3;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.28)}
+.pchoice:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.shape{flex:0 0 auto;font-size:1.3em;width:1.3em;text-align:center}
+.c0{background:var(--c0)} .c1{background:var(--c1)} .c2{background:var(--c2)} .c3{background:var(--c3)}
+.msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px}
+.msg .big{font-size:2.2em;font-weight:900;line-height:1.1}
+.msg .huge{font-size:4em;line-height:1}
+.msg .sub{color:var(--muted);font-size:1.05em;line-height:1.45}
+.msg.ok{background:radial-gradient(circle at 50% 35%,rgba(34,197,94,.28),transparent 65%)}
+.msg.bad{background:radial-gradient(circle at 50% 35%,rgba(240,82,82,.25),transparent 65%)}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.35em 1em;font-weight:700}
+.spinner{width:42px;height:42px;border-radius:50%;border:5px solid #2a3570;border-top-color:var(--brand);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.slider{margin-top:auto;background:var(--panel);border-radius:16px;padding:16px}
+.slider .val{font-size:3em;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.slider input[type=range]{width:100%;height:44px;accent-color:var(--brand)}
+.slider .ends{display:flex;justify-content:space-between;color:var(--muted);font-weight:700;font-size:.9em}
+.slider .primary{width:100%;margin-top:12px;font-size:1.15em}
+
+/* ---------- host (projector) ---------- */
+.host{min-height:100vh;display:flex;flex-direction:column;font-size:clamp(15px,1.25vw,30px);padding:1.1em 1.6em 1em}
+.hbar{display:flex;align-items:center;gap:1em;margin-bottom:1em}
+.hbar .sub{color:var(--muted);font-weight:600;flex:1}
+.lobbygrid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1.6em;align-items:stretch}
+.joincard{background:#fff;color:#0d1330;border-radius:1.2em;padding:1.4em;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.8em}
+.joincard .qr{width:min(100%,62vh);aspect-ratio:1}
+.joincard .qr svg{width:100%;height:100%;display:block}
+.joincard .howto{font-size:1.05em;font-weight:600;color:#3a4270}
+.joincard .url{font-size:1.25em;color:#0d1330;word-break:break-all}
+.codewrap{font-weight:700;color:#3a4270;text-transform:uppercase;letter-spacing:.12em;font-size:.9em}
+.code{font-size:3.6em;font-weight:900;letter-spacing:.12em;color:#0d1330;line-height:1}
+.players{background:rgba(24,33,75,.75);border:1px solid var(--line);border-radius:1.2em;padding:1.2em 1.4em;display:flex;flex-direction:column;min-height:0}
+.players h2{margin:0 0 .6em;font-size:1.6em}
+.players h2 b{color:var(--brand)}
+.chips{display:flex;flex-wrap:wrap;gap:.5em;align-content:flex-start;flex:1;overflow:auto;min-height:4em}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.35em .9em;font-weight:700;font-size:1.05em;animation:pop .35s ease}
+.chip.off{opacity:.4}
+.chip:hover{border-color:var(--bad);cursor:pointer}
+.empty{color:var(--muted);font-style:italic}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.settings{margin:1em 0;border-top:1px solid var(--line);padding-top:.8em;font-size:.85em}
+.settings summary{cursor:pointer;color:var(--muted);font-weight:700}
+.settings .rounds{columns:2;column-gap:1.5em;margin:.7em 0}
+.settings label{display:block;break-inside:avoid;padding:.15em 0;color:var(--ink)}
+.settings label small{color:var(--muted)}
+.settings select{background:#0f1638;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.2em .4em}
+.startrow{display:flex;gap:1em;align-items:center}
+.startrow .primary{font-size:1.4em;flex:1}
+
+.qbar{display:flex;align-items:center;gap:1em;margin-bottom:.8em}
+.qnum{font-size:1.8em;font-weight:900}
+.qnum small{font-size:.55em;color:var(--muted)}
+.topic{flex:1;font-weight:800;color:var(--brand);text-transform:uppercase;letter-spacing:.06em}
+.answered{text-align:center;line-height:1}
+.answered b{display:block;font-size:2em}
+.answered small{color:var(--muted);font-size:.75em}
+.timer{width:3.2em;height:3.2em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.7em;font-weight:900;background:var(--panel2);border:4px solid var(--brand);font-variant-numeric:tabular-nums}
+.timer.low{border-color:var(--bad);color:#ffd0d0;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.stem{font-size:1.6em;font-weight:700;line-height:1.3;background:rgba(24,33,75,.8);border:1px solid var(--line);border-radius:.8em;padding:.6em .9em;margin-bottom:.8em}
+.qmain{flex:1;display:grid;grid-template-columns:1fr;gap:1em;min-height:0}
+.qmain.hasfig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:.8em;padding:.5em;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.fig svg.plot{width:100%;height:100%;max-height:100%}
+.host.qs{height:100vh;overflow:hidden}
+.host.qs .choice{font-size:1.25em}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:.8em;align-content:stretch}
+.qmain.hasfig .choices{grid-template-columns:1fr}
+.choice{position:relative;display:flex;align-items:center;gap:.7em;border-radius:.7em;padding:.7em 1em;font-size:1.35em;font-weight:700;line-height:1.25;color:#fff;box-shadow:0 .25em 0 rgba(0,0,0,.3);overflow:hidden;min-height:3.2em;transition:opacity .3s,transform .3s}
+.choice .bar{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.18);width:0;transition:width .8s ease}
+.choice .txt{position:relative;flex:1}
+.choice .shape{position:relative}
+.choice .cnt{position:relative;font-weight:900;font-size:1.1em;min-width:2.2em;text-align:right}
+.reveal .choice.wrong{opacity:.35;transform:scale(.97)}
+.reveal .choice.right{outline:.22em solid #fff;box-shadow:0 0 1.2em rgba(255,255,255,.45)}
+.choice .check{position:relative;font-size:1.3em}
+.explain{margin-top:.7em;flex:0 0 auto;background:rgba(45,212,191,.12);border:2px solid var(--brand);border-radius:.8em;padding:.7em 1em;font-size:1.2em;line-height:1.4}
+.explain b.k{color:var(--brand)}
+.steps{margin:.3em 0 0;padding-left:1.3em}
+.steps li{margin:.25em 0;animation:pop .3s ease}
+.controls{display:flex;justify-content:flex-end;align-items:center;gap:.8em;margin-top:.8em}
+.controls .primary{font-size:1.15em}
+.controls .hint{color:var(--muted);font-size:.8em;margin-right:auto}
+.joinfoot{color:var(--muted);font-size:.85em}
+.joinfoot b{color:var(--ink)}
+.output{font-family:Consolas,"Courier New",monospace;font-size:1.05em;line-height:1.6;width:100%;padding:.5em .7em}
+.output table{border-collapse:collapse;width:100%}
+.output th,.output td{padding:.15em .6em;text-align:right;border-bottom:1px solid var(--line)}
+.output th:first-child,.output td:first-child{text-align:left}
+.output th{color:var(--muted);font-weight:700}
+.output .foot{margin-top:.5em;color:var(--brand)}
+.pfig .output{font-size:.78em;padding:.3em}
+.pfig .output th,.pfig .output td{padding:.1em .3em}
+
+.numline{width:100%}
+.board{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:62em;width:100%;margin:0 auto}
+.board h2{font-size:2.2em;margin:0 0 .6em;text-align:center}
+.row{display:flex;align-items:center;gap:.8em;background:var(--panel);border:1px solid var(--line);border-radius:.7em;padding:.55em 1em;margin:.45em 0;font-size:1.4em;font-weight:700;animation:pop .35s ease both}
+.row .rk{width:2em;color:var(--muted)}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .gain{color:var(--ok);font-size:.8em}
+.row .sc{font-variant-numeric:tabular-nums;min-width:4.5em;text-align:right}
+.row.first{background:linear-gradient(90deg,rgba(251,191,36,.3),var(--panel));border-color:var(--gold)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:1.2em;margin:1em 0 1.4em}
+.pod{width:11em;text-align:center}
+.pod .nm{font-size:1.4em;font-weight:900;margin-bottom:.3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .sc{color:var(--muted);font-weight:700;margin-bottom:.4em}
+.pod .blk{border-radius:.6em .6em 0 0;display:flex;align-items:flex-start;justify-content:center;font-size:3em;font-weight:900;padding-top:.2em;animation:rise .8s ease both}
+.pod.p1 .blk{height:7em;background:linear-gradient(var(--gold),#b7791f);font-size:3.4em;height:2.6em}
+.pod.p2 .blk{height:2em;background:linear-gradient(#cbd5e1,#64748b)}
+.pod.p3 .blk{height:1.5em;background:linear-gradient(#f59e0b,#92400e)}
+@keyframes rise{from{transform:scaleY(0);transform-origin:bottom}to{transform:scaleY(1);transform-origin:bottom}}
+
+/* svg plot */
+svg.plot .pbg{fill:#121a40}
+svg.plot .grid{stroke:#26306a;stroke-width:1}
+svg.plot .axis{stroke:#8f9ac4;stroke-width:2}
+svg.plot .zero{stroke:var(--gold);stroke-width:2.5;stroke-dasharray:8 6}
+svg.plot .tick{fill:#a6b0d6;font-size:15px;font-family:inherit}
+svg.plot .alab{fill:#e4e8ff;font-size:17px;font-weight:700;font-family:inherit}
+svg.plot .dot{fill:var(--brand);stroke:#0b1030;stroke-width:1.5;opacity:.92}
+svg.plot .dot.hl{fill:var(--gold)}
+svg.plot .ptlabel{fill:var(--gold);font-size:22px;font-weight:900;font-family:inherit}
+svg.plot .lsrl{stroke:var(--brand2);stroke-width:3}
+.numline .tick{fill:#a6b0d6;font-size:16px;font-weight:700}
+.numline .g{fill:var(--brand2);opacity:.75}
+.numline .act{stroke:var(--gold);stroke-width:5}
+.numline .actlab{fill:var(--gold);font-size:22px;font-weight:900}
+
+@media (max-width:900px){
+  .host{font-size:15px;padding:12px}
+  .lobbygrid,.qmain.hasfig{grid-template-columns:1fr}
+  .choices{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><div class="center"><div class="card">Please turn on JavaScript to play.</div></div></noscript>
+<script>
+"use strict";
+/* =====================================================================
+   r-Rush — live multiplayer review game, Statistics Chapter 3
+   Host (projector) keeps all game state; phones connect peer-to-peer
+   through the free PeerJS cloud broker. No server or accounts needed.
+   ===================================================================== */
+
+const VERSION = 'v1';
+const PREFIX = 'ch3rush-' + VERSION + '-';
+const SHAPES = ['▲', '◆', '●', '■'];
+const app = document.getElementById('app');
+const params = new URLSearchParams(location.search);
+const BASE = location.origin + location.pathname;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US');
+
+/* ---------------- math helpers ---------------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(rng){let u=0,v=0;while(!u)u=rng();while(!v)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function lsrl(pts){
+  const n=pts.length, mx=pts.reduce((s,p)=>s+p[0],0)/n, my=pts.reduce((s,p)=>s+p[1],0)/n;
+  let sxy=0,sxx=0,syy=0;
+  for(const [x,y] of pts){sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2;}
+  const b=sxy/sxx; return {a:my-b*mx,b,r:sxy/Math.sqrt(sxx*syy)};
+}
+function niceTicks(min,max,n){
+  const step0=(max-min)/n, mag=10**Math.floor(Math.log10(step0)), norm=step0/mag;
+  const step=(norm<1.5?1:norm<3?2:norm<7?5:10)*mag, out=[];
+  for(let v=Math.ceil(min/step)*step; v<=max+1e-9; v+=step) out.push(+v.toFixed(10));
+  return out;
+}
+const fmtTick = t => Math.abs(t)>=1000 ? fmt(t) : String(+t.toFixed(2));
+
+/* ---------------- data sets (seeded, identical on every device) ---------------- */
+const DATA = (() => {
+  const d = {};
+  { // weight vs mpg: strong negative linear + one outlier (last point)
+    const rng=mulberry32(11), pts=[];
+    for(let i=0;i<22;i++){const x=2200+rng()*2600; pts.push([x, 48-0.0055*x+gauss(rng)*1.5]);}
+    pts.push([3900,38]); d.dufs=pts;
+  }
+  { // stopping distance vs speed is curved -> residual plot shows a U
+    const rng=mulberry32(7), raw=[];
+    for(let s=20;s<=70;s+=2.5) raw.push([s, 0.06*s*s+gauss(rng)*5]);
+    const f=lsrl(raw); d.resid=raw.map(([x,y])=>[x, y-(f.a+f.b*x)]);
+  }
+  { // influential point P: far right in x, below the pattern (last point)
+    const rng=mulberry32(5), pts=[];
+    for(let x=1;x<=10;x++) pts.push([x, 3+2*x+gauss(rng)*1.2]);
+    pts.push([20,14]); d.infl=pts;
+  }
+  d.guess = {};
+  d.makeGuess = (seed, r) => {
+    if(d.guess[seed]) return d.guess[seed];
+    const rng=mulberry32(seed), pts=[];
+    for(let i=0;i<40;i++){const x=gauss(rng), y=r*x+Math.sqrt(1-r*r)*gauss(rng); pts.push([50+12*x, 60+9*y]);}
+    const actual=Math.round(lsrl(pts).r*100)/100;
+    return d.guess[seed]={pts, actual};
+  };
+  return d;
+})();
+
+/* ---------------- question bank ---------------- */
+const CAR = 'A study of used cars found the least-squares regression line <b>predicted price = 24,500 − 1,850(age)</b>, where price is in dollars and age is in years.';
+const BANK = [
+  {id:'expl', type:'mcq', topic:'Explanatory vs. response',
+   stem:'A researcher wants to know whether the number of hours students sleep the night before a test helps predict their test score. Which is the <b>explanatory</b> variable?',
+   choices:['Test score','Hours of sleep','Number of students in the study','The correlation between sleep and score'], answer:1,
+   explain:'The <b class="k">explanatory variable (x)</b> is the one we use to explain or predict. Hours of sleep → predicts → test score, the <b class="k">response (y)</b>.'},
+  {id:'dufs', type:'mcq', topic:'Describing scatterplots (DUFS)',
+   fig:{kind:'scatter', data:'dufs', xlab:'Weight (lb)', ylab:'Highway gas mileage (mpg)', mark:'last'},
+   stem:'The scatterplot shows the weight and highway gas mileage of 23 cars. Which description is best?',
+   choices:['Strong, positive, linear, with one possible outlier','Strong, negative, linear, with one possible outlier','Weak, negative, curved, with no unusual features','Strong, negative, linear, with no unusual features'], answer:1,
+   explain:'<b class="k">D</b>irection: negative (heavier → lower mpg). <b class="k">U</b>nusual: one car far above the pattern. <b class="k">F</b>orm: linear. <b class="k">S</b>trength: strong. Always describe in context!'},
+  {id:'g1', type:'guess', topic:'Guess the correlation', seed:101, r:0.86,
+   stem:'Guess the correlation <i>r</i> for this scatterplot! Slide on your phone and lock it in.'},
+  {id:'rprop', type:'mcq', topic:'Properties of correlation',
+   stem:'Which statement about the correlation <i>r</i> is <b>TRUE</b>?',
+   choices:['r = 0.9 means 90% of the points lie on the line','Changing the units of x from inches to centimeters changes r','r stays the same if we switch which variable is x and which is y','r measures the strength of any association, linear or curved'], answer:2,
+   explain:'r does not care which variable is x or y, and it has <b class="k">no units</b>. It only measures <b class="k">linear</b> association and is <b class="k">not resistant</b> to outliers.'},
+  {id:'cause', type:'mcq', topic:'Correlation ≠ causation',
+   stem:'Across many summer days, ice cream sales and the number of drownings have r = 0.82. Which conclusion is appropriate?',
+   choices:['Eating ice cream causes people to drown','Banning ice cream would reduce drownings','There is a strong positive linear association, possibly due to a lurking variable like temperature','82% of drownings are explained by ice cream sales'], answer:2,
+   explain:'<b class="k">Association ≠ causation.</b> Hot weather (a lurking variable) increases both ice cream sales and swimming. Only a well-designed experiment can show cause and effect.'},
+  {id:'g2', type:'guess', topic:'Guess the correlation', seed:202, r:-0.45,
+   stem:'Round 2: guess the correlation <i>r</i>! Careful with the direction.'},
+  {id:'output', type:'mcq', topic:'Reading computer output',
+   fig:{kind:'output'},
+   stem:'Computer output for predicting a student\'s test score from hours studied is shown. What is the equation of the LSRL?',
+   choices:['ŷ = 4.82 + 12.37x','ŷ = 12.37 + 4.82x','ŷ = 3.104 + 0.611x','ŷ = 12.37 + 5.31x'], answer:1,
+   explain:'The <b class="k">Constant</b> row gives the y-intercept (a = 12.37). The row named after the explanatory variable (<b class="k">Hours</b>) gives the slope (b = 4.82). S = 5.31 is the standard deviation of the residuals, not the slope.'},
+  {id:'slope', type:'mcq', topic:'Interpreting slope', walk:true,
+   stem:CAR+' Which is the correct interpretation of the slope?',
+   choices:['For each additional year of age, the price of a car decreases by $1,850','For each additional year of age, the predicted price decreases by $1,850','For each $1,850 decrease in price, a car is 1 year older','A new car costs $1,850 less than predicted'], answer:1,
+   explain:'Template: “For each additional 1 [unit of x], the <b class="k">predicted</b> [y] increases/decreases by |b| [units].”',
+   steps:['Find the slope: b = −1,850 (the number multiplying age).','Slope = change in the <b>predicted</b> y for each 1-unit increase in x.','Plug into the template → “For each additional year of age, the predicted price decreases by $1,850.”','Trap: choice ▲ leaves out “predicted”. The line describes predictions, not every single car.']},
+  {id:'icept', type:'mcq', topic:'Interpreting the y-intercept',
+   stem:CAR+' What does the y-intercept 24,500 tell us?',
+   choices:['The predicted price of a car that is 0 years old (brand new) is $24,500','Every car costs at least $24,500','The average age of the cars is 24,500 years','The price drops by $24,500 each year'], answer:0,
+   explain:'y-intercept = the <b class="k">predicted y when x = 0</b>. Ask whether x = 0 makes sense in context. Here age 0 = a new car, so it does.'},
+  {id:'resid', type:'mcq', topic:'Calculating a residual', walk:true,
+   stem:CAR+' A 6-year-old car sold for $15,200. What is its residual?',
+   choices:['−$1,800','$1,800','$13,400','$11,100'], answer:1,
+   explain:'<b class="k">Residual = actual − predicted = y − ŷ.</b> Positive residual → the point is above the line (the model under-predicted).',
+   steps:['Plug in x = 6: ŷ = 24,500 − 1,850(6)','ŷ = 24,500 − 11,100 = $13,400 (the predicted price)','Residual = y − ŷ = 15,200 − 13,400 = <b>+$1,800</b>','Interpret: this car sold for $1,800 <b>more</b> than the LSRL predicted. Its point is above the line.']},
+  {id:'rplot', type:'mcq', topic:'Residual plots',
+   fig:{kind:'scatter', data:'resid', xlab:'Speed (mph)', ylab:'Residual (ft)', zero:true},
+   stem:'A linear model was used to predict a car\'s stopping distance from its speed. Its residual plot is shown. What does it suggest?',
+   choices:['A linear model is appropriate because the residuals are centered at 0','A linear model is NOT appropriate because the residuals show a curved pattern','The correlation between speed and distance must be close to 0','There are no outliers, so the linear model is a good fit'], answer:1,
+   explain:'A good linear model leaves a residual plot with <b class="k">no leftover pattern</b>, just random scatter. This U-shape means the relationship is <b class="k">curved</b>.'},
+  {id:'r2', type:'mcq', topic:'Interpreting r²',
+   stem:'A regression of final exam score (y) on hours studied (x) for 30 students gives <b>r² = 0.64</b> and <b>s = 6.2 points</b>. Which is the correct interpretation of r²?',
+   choices:['The model predicts 64% of students\' scores correctly','About 64% of the variation in final exam score is accounted for by the linear model relating score to hours studied','The correlation between hours studied and score is 0.64','Each extra hour of studying raises the predicted score by 0.64 points'], answer:1,
+   explain:'r² = the <b class="k">percent of the variation in y</b> that is accounted for by the linear model with x. It is not r, and it is not a slope.'},
+  {id:'s', type:'mcq', topic:'Interpreting s',
+   stem:'Same regression: final exam score on hours studied, with <b>s = 6.2 points</b>. What does s tell us?',
+   choices:['Actual final exam scores typically differ from the scores predicted by the LSRL by about 6.2 points','The slope of the LSRL is 6.2','Each hour of studying increases the score by 6.2 points','About 6.2% of the variation in scores is not explained by the model'], answer:0,
+   explain:'s = standard deviation of the residuals = the <b class="k">typical prediction error</b>, in the units of y. Smaller s → predictions closer to the actual values.'},
+  {id:'rfromr2', type:'mcq', topic:'Finding r from r²',
+   stem:'A regression of a car\'s gas mileage (mpg) on its weight (lb) has <b>r² = 0.64</b>. Heavier cars tend to get lower mileage. What is r?',
+   choices:['0.64','0.80','−0.80','−0.64'], answer:2,
+   explain:'r = ±√r² = ±√0.64 = ±0.80. The <b class="k">sign matches the slope</b>: heavier → lower mpg, so the association is negative and r = −0.80.'},
+  {id:'infl', type:'mcq', topic:'Outliers & influential points',
+   fig:{kind:'scatter', data:'infl', xlab:'x', ylab:'y', mark:'last', label:'P'},
+   stem:'Point P has a much larger x-value than the other points and falls below their pattern. If P were removed, what would happen to the slope of the LSRL and to r?',
+   choices:['The slope would increase and r would get closer to 1','The slope would decrease and r would get closer to 0','Neither the slope nor r would change much','The slope would stay the same, but r would decrease'], answer:0,
+   explain:'P is far from the other x-values (high leverage) and pulls the line down toward itself. It is <b class="k">influential</b>. Removing it makes the line steeper and the linear pattern stronger.'},
+];
+const BYID = Object.fromEntries(BANK.map(q => [q.id, q]));
+BANK.forEach(q => { if(q.type==='guess'){ q.actual = DATA.makeGuess(q.seed, q.r).actual; q.fig = {kind:'guess'}; } });
+
+/* ---------------- figures ---------------- */
+function scatterSVG(pts, o={}){
+  const W=640,H=400,ml=78,mr=22,mt=18,mb=60;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+  let x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const px=(x1-x0)*0.07||1, py=(y1-y0)*0.1||1; x0-=px; x1+=px; y0-=py; y1+=py;
+  const sx=x=>ml+(x-x0)/(x1-x0)*(W-ml-mr), sy=y=>H-mb-(y-y0)/(y1-y0)*(H-mt-mb);
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="plot" role="img" aria-label="${esc(o.aria||'Scatterplot')}">`;
+  s+=`<rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}" class="pbg"/>`;
+  for(const t of niceTicks(x0,x1,o.hideTicks?4:6)) s+=`<line x1="${sx(t)}" x2="${sx(t)}" y1="${mt}" y2="${H-mb}" class="grid"/>`+(o.hideTicks?'':`<text x="${sx(t)}" y="${H-mb+22}" class="tick" text-anchor="middle">${fmtTick(t)}</text>`);
+  for(const t of niceTicks(y0,y1,5)) s+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(t)}" y2="${sy(t)}" class="grid"/>`+(o.hideTicks?'':`<text x="${ml-8}" y="${sy(t)+5}" class="tick" text-anchor="end">${fmtTick(t)}</text>`);
+  if(o.zero) s+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(0)}" y2="${sy(0)}" class="zero"/>`;
+  s+=`<line x1="${ml}" x2="${ml}" y1="${mt}" y2="${H-mb}" class="axis"/><line x1="${ml}" x2="${W-mr}" y1="${H-mb}" y2="${H-mb}" class="axis"/>`;
+  pts.forEach((p,i)=>{
+    const hl = o.mark==='last' && i===pts.length-1;
+    s+=`<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="7.5" class="dot${hl&&o.label?' hl':''}"/>`;
+    if(hl && o.label) s+=`<text x="${sx(p[0])-30}" y="${sy(p[1])-12}" class="ptlabel">${esc(o.label)}</text>`;
+  });
+  if(o.xlab) s+=`<text x="${(ml+W-mr)/2}" y="${H-14}" class="alab" text-anchor="middle">${esc(o.xlab)}</text>`;
+  if(o.ylab) s+=`<text transform="translate(20 ${(mt+H-mb)/2}) rotate(-90)" class="alab" text-anchor="middle">${esc(o.ylab)}</text>`;
+  return s+'</svg>';
+}
+function outputHTML(){
+  return `<div class="output"><div>Dependent variable: Score</div><table>
+    <tr><th>Predictor</th><th>Coef</th><th>SE Coef</th><th>T</th><th>P</th></tr>
+    <tr><td>Constant</td><td>12.37</td><td>3.104</td><td>3.99</td><td>0.001</td></tr>
+    <tr><td>Hours</td><td>4.82</td><td>0.611</td><td>7.89</td><td>0.000</td></tr></table>
+    <div class="foot">S = 5.31 &nbsp; R-Sq = 72.4% &nbsp; R-Sq(adj) = 71.2%</div></div>`;
+}
+function figHTML(q){
+  const f=q.fig; if(!f) return '';
+  if(f.kind==='output') return outputHTML();
+  if(f.kind==='guess') return scatterSVG(DATA.makeGuess(q.seed,q.r).pts,{hideTicks:true, xlab:'x', ylab:'y', aria:'Scatterplot for guessing r'});
+  return scatterSVG(DATA[f.data], f);
+}
+function numlineSVG(guesses, actual){
+  const W=900,H=150,l=40,r=40, sx=v=>l+(v+1)/2*(W-l-r);
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="numline" role="img" aria-label="Everyone's guesses on a number line from −1 to 1">`;
+  s+=`<line x1="${l}" x2="${W-r}" y1="90" y2="90" stroke="#8f9ac4" stroke-width="3"/>`;
+  for(let v=-1; v<=1.0001; v+=0.5){ s+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="82" y2="98" stroke="#8f9ac4" stroke-width="3"/><text x="${sx(v)}" y="128" class="tick" text-anchor="middle">${+v.toFixed(1)}</text>`; }
+  const stack={};
+  for(const g of guesses){ const k=Math.round(g*50); stack[k]=(stack[k]||0)+1; s+=`<circle cx="${sx(g)}" cy="${90-stack[k]*13}" r="7" class="g"/>`; }
+  s+=`<line x1="${sx(actual)}" x2="${sx(actual)}" y1="18" y2="100" class="act"/><text x="${sx(actual)}" y="16" class="actlab" text-anchor="middle">r = ${actual.toFixed(2)}</text>`;
+  return s+'</svg>';
+}
+
+/* ---------------- networking helpers ---------------- */
+function needPeer(){
+  if(window.Peer) return true;
+  app.innerHTML = `<div class="center"><div class="card"><div class="logo"><i>r</i>-<span>Rush</span></div><h1>Can't load the game engine</h1><p>The networking library didn't load. Check the internet connection (or try another Wi-Fi / cellular data), then reload.</p><button class="primary" onclick="location.reload()">Reload</button></div></div>`;
+  return false;
+}
+const joinURL = code => BASE + '?join=' + code;
+const prettyURL = u => u.replace(/^https?:\/\//,'');
+function qrSVG(text){
+  try{ const q=qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:8, margin:2, scalable:true}); }
+  catch(e){ return ''; }
+}
+
+/* ===================================================================
+   LANDING
+   =================================================================== */
+function landing(prefCode){
+  const saved = JSON.parse(localStorage.getItem('rrush-player')||'{}');
+  app.innerHTML = `<div class="center"><div class="card">
+    <div class="logo"><i>r</i>-<span>Rush</span></div>
+    <h1>Chapter 3 Review: Describing Relationships</h1>
+    <p>Enter the room code from the big screen and pick a nickname.</p>
+    <form id="jf" autocomplete="off">
+      <label class="field"><span>Room code</span><input class="code" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" value="${esc(prefCode||'')}"></label>
+      <label class="field"><span>Nickname</span><input id="name" maxlength="16" placeholder="e.g. LSRL Legend" value="${esc(saved.name||'')}"></label>
+      <button class="primary" type="submit">Join game ▶</button>
+      <div class="err" id="err"></div>
+    </form>
+    <p class="small" style="margin:14px 0 0">Presenting? <a href="?host">Host a game on the big screen →</a></p>
+  </div></div>`;
+  const codeEl=document.getElementById('code'), nameEl=document.getElementById('name');
+  (prefCode ? nameEl : codeEl).focus();
+  document.getElementById('jf').onsubmit = e => {
+    e.preventDefault();
+    const code=codeEl.value.replace(/\D/g,''), name=nameEl.value.trim().replace(/\s+/g,' ').slice(0,16);
+    const err=document.getElementById('err');
+    if(code.length!==4){ err.textContent='The room code has 4 digits. Look at the big screen.'; return; }
+    if(!name){ err.textContent='Pick a nickname first.'; return; }
+    startPlayer(code, name);
+  };
+}
+
+/* ===================================================================
+   HOST
+   =================================================================== */
+const H = {code:null, peer:null, players:new Map(), rounds:BANK.map(q=>q.id), timer:30,
+           phase:'lobby', qi:-1, endsAt:0, answers:new Map(), step:0, lastGain:new Map(), ticker:null, opened:false};
+
+function hostSave(){
+  const data={t:Date.now(), code:H.code, rounds:H.rounds, timer:H.timer, qi:H.qi, phase:H.phase,
+    players:[...H.players.values()].map(p=>({pid:p.pid,name:p.name,score:p.score,streak:p.streak}))};
+  localStorage.setItem('rrush-host', JSON.stringify(data));
+}
+function startHost(){
+  if(!needPeer()) return;
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem('rrush-host')||'null'); }catch(e){}
+  if(saved && Date.now()-saved.t < 3*3600e3 && saved.players && saved.players.length && saved.phase!=='lobby'){
+    app.innerHTML = `<div class="center"><div class="card"><div class="logo"><i>r</i>-<span>Rush</span></div>
+      <h1>Resume the last game?</h1><p>Room ${esc(saved.code)} · ${saved.players.length} players · ${saved.phase==='final'?'finished':'question '+(saved.qi+1)}</p>
+      <button class="primary" id="res">Resume game</button><p></p><button class="ghost" style="width:100%" id="new">Start a new game</button></div></div>`;
+    document.getElementById('res').onclick=()=>{
+      H.code=saved.code; H.rounds=saved.rounds.filter(id=>BYID[id]); H.timer=saved.timer; H.qi=saved.qi;
+      for(const p of saved.players) H.players.set(p.pid,{...p, conn:null, connected:false});
+      H.phase = saved.phase==='final' ? 'final' : (H.qi>=0 ? 'board' : 'lobby');
+      openHostPeer(true);
+    };
+    document.getElementById('new').onclick=()=>{ localStorage.removeItem('rrush-host'); H.code=null; openHostPeer(false); };
+    return;
+  }
+  openHostPeer(false);
+}
+function openHostPeer(resume, tries=0){
+  if(!H.code) H.code=String(1000+Math.floor(Math.random()*9000));
+  app.innerHTML = `<div class="center"><div class="card" style="text-align:center"><div class="spinner" style="margin:0 auto 14px"></div><h1>Opening room ${esc(H.code)}…</h1><p>Connecting to the game network.</p></div></div>`;
+  const peer = new Peer(PREFIX+H.code, {debug:1});
+  H.peer = peer;
+  peer.on('open', () => { H.opened=true; renderHost(); hostSave(); });
+  peer.on('connection', conn => {
+    conn.on('data', m => hostOnMsg(conn, m));
+    conn.on('close', () => hostConnGone(conn));
+    conn.on('error', () => hostConnGone(conn));
+  });
+  peer.on('disconnected', () => { if(!peer.destroyed) setTimeout(()=>{ try{peer.reconnect();}catch(e){} }, 1000); });
+  peer.on('error', err => {
+    if(err.type==='unavailable-id' && !H.opened){
+      peer.destroy();
+      if(resume && tries<12){ setTimeout(()=>openHostPeer(true,tries+1), 2500); return; }
+      H.code=null; setTimeout(()=>openHostPeer(false), 200); return;
+    }
+    if(['network','server-error','socket-error','socket-closed'].includes(err.type) && !H.opened){
+      app.innerHTML = `<div class="center"><div class="card"><h1>Can't reach the game network</h1><p>${esc(err.type)}: check the internet connection, then reload.</p><button class="primary" onclick="location.reload()">Reload</button></div></div>`;
+    }
+    console.warn('peer error', err.type, err);
+  });
+  if(!H.ticker) H.ticker=setInterval(hostTick, 200);
+  document.onkeydown = e => {
+    if(e.target.matches('input,select,textarea')) return;
+    if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){ e.preventDefault(); const b=document.querySelector('[data-primary]'); if(b && !b.disabled) b.click(); }
+    if(e.key==='f'||e.key==='F') toggleFS();
+  };
+}
+function toggleFS(){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(()=>{}); }
+
+const hostPlayers = () => [...H.players.values()];
+const connected = () => hostPlayers().filter(p=>p.connected);
+const curQ = () => BYID[H.rounds[H.qi]];
+function send(p, msg){ if(p.conn && p.conn.open){ try{ p.conn.send(msg); }catch(e){} } }
+function ranked(){
+  const arr=hostPlayers().sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  let last=null, rank=0; arr.forEach((p,i)=>{ if(p.score!==last){rank=i+1; last=p.score;} p.rank=rank; });
+  return arr;
+}
+
+function hostOnMsg(conn, m){
+  if(!m || typeof m!=='object') return;
+  if(m.t==='join'){
+    const pid=String(m.pid||'').slice(0,40); if(!pid) return;
+    let name=String(m.name||'').trim().replace(/\s+/g,' ').slice(0,16)||'Player';
+    let p=H.players.get(pid);
+    if(!p){
+      const taken=new Set(hostPlayers().map(x=>x.name.toLowerCase()));
+      let n=name, k=2; while(taken.has(n.toLowerCase())) n=(name.slice(0,13)+' '+(k++));
+      p={pid, name:n, score:0, streak:0}; H.players.set(pid,p);
+    }
+    if(p.conn && p.conn!==conn){ try{p.conn.close();}catch(e){} }
+    p.conn=conn; p.connected=true; conn._pid=pid;
+    syncPlayer(p);
+    hostSave();
+    if(H.phase==='lobby') updateLobbyPlayers(); else updateAnswered();
+    return;
+  }
+  const p=H.players.get(conn._pid); if(!p) return;
+  if(m.t==='answer' && H.phase==='question' && m.qi===H.qi && !H.answers.has(p.pid)){
+    const q=curQ(), now=Date.now();
+    if(now > H.endsAt+800) return;
+    const frac=Math.max(0,Math.min(1,(H.endsAt-now)/(H.timer*1000)));
+    let rec;
+    if(q.type==='mcq'){
+      const c=Number(m.choice); if(!(c>=0&&c<4)) return;
+      const ok=c===q.answer; rec={choice:c, ok, pts: ok?Math.round(500+500*frac):0};
+    } else {
+      const v=Math.max(-1,Math.min(1,Number(m.value))); if(!isFinite(v)) return;
+      const e=Math.abs(v-q.actual); rec={value:v, ok:e<=0.1, pts:Math.round(1000*Math.max(0,1-e/0.5))};
+    }
+    H.answers.set(p.pid, rec);
+    send(p,{t:'locked'});
+    updateAnswered();
+    if(connected().length && connected().every(x=>H.answers.has(x.pid))) setTimeout(()=>{ if(H.phase==='question') endQuestion(); }, 700);
+  }
+}
+function hostConnGone(conn){
+  const p=H.players.get(conn._pid);
+  if(p && p.conn===conn){ p.connected=false; p.conn=null; }
+  if(H.phase==='lobby') updateLobbyPlayers(); else updateAnswered();
+}
+function syncPlayer(p){
+  const base={code:H.code, name:p.name, score:p.score, total:H.rounds.length};
+  if(H.phase==='lobby') return send(p,{...base, t:'lobby'});
+  if(H.phase==='question') return send(p,{...base, t:'question', qi:H.qi, id:curQ().id, n:H.qi+1, remaining:H.endsAt-Date.now(), duration:H.timer*1000, answered:H.answers.has(p.pid)});
+  if(H.phase==='reveal'||H.phase==='board') return send(p,{...base, t:'result', ...resultFor(p)});
+  if(H.phase==='final'){ ranked(); return send(p,{...base, t:'final', rank:p.rank, of:H.players.size}); }
+}
+function resultFor(p){
+  if(p.rank==null) ranked();
+  const q=curQ(), a=H.answers.get(p.pid);
+  return {qi:H.qi, id:q.id, answered:!!a, ok:!!(a&&a.ok), gain:H.lastGain.get(p.pid)||0, streak:p.streak, rank:p.rank, of:H.players.size,
+          choice:a?a.choice:null, value:a?a.value:null, correct:q.type==='mcq'?q.answer:q.actual};
+}
+
+function startQuestion(){
+  H.qi++;
+  if(H.qi>=H.rounds.length){ return finish(); }
+  H.answers=new Map(); H.step=0; H.phase='question';
+  H.endsAt=Date.now()+H.timer*1000;
+  renderHost(); hostSave();
+  for(const p of hostPlayers()) syncPlayer(p);
+}
+function endQuestion(){
+  if(H.phase!=='question') return;
+  H.phase='reveal';
+  H.lastGain=new Map();
+  for(const p of hostPlayers()){
+    const a=H.answers.get(p.pid);
+    let gain=a?a.pts:0;
+    if(a&&a.ok){ p.streak=(p.streak||0)+1; if(p.streak>=2) gain+=Math.min(100*(p.streak-1),300); } else p.streak=0;
+    p.score+=gain; H.lastGain.set(p.pid,gain);
+  }
+  ranked();
+  renderHost(); hostSave();
+  for(const p of hostPlayers()) syncPlayer(p);
+}
+function finish(){
+  H.phase='final'; H.qi=H.rounds.length-1;
+  ranked(); renderHost(); hostSave();
+  for(const p of hostPlayers()) syncPlayer(p);
+}
+function hostTick(){
+  if(H.phase!=='question') return;
+  const left=Math.max(0,H.endsAt-Date.now()), el=document.getElementById('timer');
+  if(el){ el.textContent=Math.ceil(left/1000); el.classList.toggle('low', left<=5000); }
+  if(left<=0) endQuestion();
+}
+
+/* ---------- host rendering ---------- */
+function renderHost(){
+  if(H.phase==='lobby') return hostLobby();
+  if(H.phase==='question'||H.phase==='reveal') return hostQuestion();
+  if(H.phase==='board') return hostBoard();
+  if(H.phase==='final') return hostFinal();
+}
+function hostLobby(){
+  const url=joinURL(H.code);
+  app.innerHTML=`<div class="host">
+    <header class="hbar"><div class="logo"><i>r</i>-<span>Rush</span></div><div class="sub">Statistics Honors · Chapter 3 Review: Describing Relationships</div><button class="ghost" id="fs">⛶ Full screen</button></header>
+    <main class="lobbygrid">
+      <section class="joincard">
+        <div class="qr">${qrSVG(url)}</div>
+        <div class="howto">Scan with your phone camera, or go to<br><span class="url">${esc(prettyURL(BASE))}</span></div>
+        <div class="codewrap">Room code<div class="code">${esc(H.code)}</div></div>
+      </section>
+      <section class="players">
+        <h2><b id="pcount">0</b> players joined</h2>
+        <div class="chips" id="chips"></div>
+        <details class="settings"><summary>Game settings · <span id="est"></span></summary>
+          <div class="rounds">${BANK.map((q,i)=>`<label><input type="checkbox" data-id="${q.id}" ${H.rounds.includes(q.id)?'checked':''}> ${q.topic}${q.walk?' <small>🤝 walkthrough</small>':''}${q.type==='guess'?' <small>(slider)</small>':''}</label>`).join('')}</div>
+          Timer per question: <select id="timer">${[20,30,45,60,90].map(s=>`<option value="${s}" ${s===H.timer?'selected':''}>${s} s</option>`).join('')}</select>
+        </details>
+        <div class="startrow"><button class="primary" id="start" data-primary>Start game ▶</button></div>
+      </section>
+    </main></div>`;
+  document.getElementById('fs').onclick=toggleFS;
+  document.querySelectorAll('.rounds input').forEach(cb=>cb.onchange=()=>{
+    H.rounds=BANK.filter(q=>document.querySelector(`.rounds input[data-id="${q.id}"]`).checked).map(q=>q.id);
+    updateEstimate(); hostSave();
+  });
+  document.getElementById('timer').onchange=e=>{H.timer=+e.target.value; updateEstimate(); hostSave();};
+  document.getElementById('start').onclick=()=>{
+    if(!H.rounds.length) return alert('Pick at least one question in Game settings.');
+    if(!H.players.size && !confirm('No one has joined yet. Start anyway?')) return;
+    H.qi=-1; startQuestion();
+  };
+  updateLobbyPlayers(); updateEstimate();
+}
+function updateEstimate(){
+  const el=document.getElementById('est'); if(!el) return;
+  const mins=Math.round(H.rounds.length*(H.timer+35)/60);
+  el.textContent=`${H.rounds.length} questions · ${H.timer} s each · about ${mins} min`;
+}
+function updateLobbyPlayers(){
+  const chips=document.getElementById('chips'); if(!chips) return;
+  const ps=hostPlayers();
+  document.getElementById('pcount').textContent=connected().length;
+  chips.innerHTML = ps.length ? ps.map(p=>`<span class="chip${p.connected?'':' off'}" data-pid="${esc(p.pid)}" title="Click to remove">${esc(p.name)}</span>`).join('')
+    : '<span class="empty">Waiting for players… scan the QR code!</span>';
+  chips.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    const p=H.players.get(c.dataset.pid); if(!p) return;
+    if(confirm(`Remove “${p.name}” from the game?`)){ send(p,{t:'kicked'}); try{p.conn&&p.conn.close();}catch(e){} H.players.delete(p.pid); updateLobbyPlayers(); hostSave(); }
+  });
+}
+function updateAnswered(){
+  const el=document.getElementById('ans'); if(el) el.textContent=H.answers.size;
+  const of=document.getElementById('ansof'); if(of) of.textContent='of '+connected().length;
+}
+function choiceTiles(q, reveal){
+  let counts=[0,0,0,0], tot=0;
+  if(reveal){ for(const a of H.answers.values()){ counts[a.choice]++; tot++; } }
+  return `<div class="choices">${q.choices.map((c,i)=>{
+    const cls = reveal ? (i===q.answer?' right':' wrong') : '';
+    const pct = tot ? Math.round(counts[i]/tot*100) : 0;
+    return `<div class="choice c${i}${cls}"><div class="bar" style="width:${reveal?pct:0}%"></div><span class="shape">${SHAPES[i]}</span><span class="txt">${c}</span>${reveal?`<span class="cnt">${counts[i]}</span>`:''}${reveal&&i===q.answer?'<span class="check">✔</span>':''}</div>`;
+  }).join('')}</div>`;
+}
+function hostQuestion(){
+  const q=curQ(), reveal=H.phase==='reveal', isGuess=q.type==='guess';
+  let side='';
+  if(isGuess){
+    if(reveal){
+      const gs=[...H.answers.values()].map(a=>a.value);
+      const best=hostPlayers().filter(p=>H.answers.has(p.pid)).sort((a,b)=>Math.abs(H.answers.get(a.pid).value-q.actual)-Math.abs(H.answers.get(b.pid).value-q.actual)).slice(0,3);
+      side=`<div class="choices" style="grid-template-columns:1fr">
+        <div class="explain" style="margin:0"><div style="font-size:1.6em;font-weight:900">Actual r = ${q.actual.toFixed(2)}</div>
+        ${gs.length?`Class average guess: <b>${(gs.reduce((s,v)=>s+v,0)/gs.length).toFixed(2)}</b>`:'No guesses this round.'}
+        ${best.length?`<div style="margin-top:.4em">Closest: ${best.map(p=>`<b>${esc(p.name)}</b> (${H.answers.get(p.pid).value.toFixed(2)})`).join(', ')}</div>`:''}
+        <div style="margin-top:.4em">${q.actual>0?'Positive':'Negative'}, ${Math.abs(q.actual)>=0.8?'strong':Math.abs(q.actual)>=0.5?'moderate':'weak'} linear association. Remember: −1 ≤ r ≤ 1, and the sign gives the direction.</div></div>
+        <div class="fig">${numlineSVG(gs,q.actual)}</div></div>`;
+    } else {
+      side=`<div class="choices" style="grid-template-columns:1fr"><div class="explain" style="margin:0;font-size:1.5em">📱 On your phone: slide to your guess for <i>r</i> (−1 to 1) and tap <b>Lock in</b>.<br><br><span class="small">Closer guess = more points. Within ±0.10 counts as correct.</span></div></div>`;
+    }
+  } else side=choiceTiles(q, reveal);
+
+  let explain='';
+  if(reveal && !isGuess){
+    const steps=q.steps||[];
+    explain=`<div class="explain">💡 ${q.explain}${q.walk?`<ol class="steps">${steps.slice(0,H.step).map(s=>`<li>${s}</li>`).join('')}</ol>`:''}</div>`;
+  }
+  let controls;
+  if(!reveal) controls=`<span class="hint">Space = end early</span><button class="ghost" id="end" data-primary>End question ⏭</button>`;
+  else if(q.walk && H.step<(q.steps||[]).length) controls=`<span class="hint">🤝 Work it out together · Space = next step</span><button class="primary" id="nextstep" data-primary>Show step ${H.step+1} of ${q.steps.length}</button>`;
+  else controls=`<span class="hint">Space = continue</span><button class="primary" id="toboard" data-primary>Leaderboard ▶</button>`;
+
+  app.innerHTML=`<div class="host qs${reveal?' reveal':''}">
+    <header class="qbar"><div class="qnum">Q${H.qi+1}<small>/${H.rounds.length}</small></div>
+      <div class="topic">${q.topic}${q.walk?'<span class="tag">🤝 Class walkthrough</span>':''}</div>
+      <div class="answered"><b id="ans">${H.answers.size}</b><small id="ansof">of ${connected().length}</small></div>
+      ${reveal?'':`<div class="timer" id="timer">${Math.ceil(Math.max(0,H.endsAt-Date.now())/1000)}</div>`}</header>
+    <div class="stem">${q.stem}</div>
+    <div class="qmain${q.fig?' hasfig':''}">${q.fig?`<div class="fig">${figHTML(q)}</div>`:''}${side}</div>
+    ${explain}
+    <div class="controls">${controls}</div>
+    <div class="joinfoot">Join late at <b>${esc(prettyURL(BASE))}</b> · room <b>${esc(H.code)}</b></div>
+  </div>`;
+  const b=id=>document.getElementById(id);
+  if(b('end')) b('end').onclick=endQuestion;
+  if(b('nextstep')) b('nextstep').onclick=()=>{H.step++; hostQuestion();};
+  if(b('toboard')) b('toboard').onclick=()=>{H.phase='board'; renderHost(); hostSave();};
+  if(reveal) requestAnimationFrame(()=>document.querySelectorAll('.choice .bar').forEach(el=>{const w=el.style.width; el.style.width='0'; requestAnimationFrame(()=>el.style.width=w);}));
+}
+function hostBoard(){
+  const arr=ranked(), top=arr.slice(0,6), last=H.qi>=H.rounds.length-1;
+  app.innerHTML=`<div class="host"><header class="hbar"><div class="logo"><i>r</i>-<span>Rush</span></div><div class="sub">After question ${H.qi+1} of ${H.rounds.length}</div></header>
+    <div class="board"><h2>🏆 Leaderboard</h2>
+      ${top.length?top.map((p,i)=>`<div class="row${p.rank===1?' first':''}" style="animation-delay:${i*0.08}s"><span class="rk">#${p.rank}</span><span class="nm">${esc(p.name)}${p.streak>=2?` 🔥${p.streak}`:''}</span><span class="gain">${H.lastGain.get(p.pid)?'+'+fmt(H.lastGain.get(p.pid)):''}</span><span class="sc">${fmt(p.score)}</span></div>`).join(''):'<p class="empty" style="text-align:center">No players yet.</p>'}
+    </div>
+    <div class="controls"><span class="hint">Space = continue</span><button class="primary" id="next" data-primary>${last?'Final results 🏆':'Next question ▶'}</button></div></div>`;
+  document.getElementById('next').onclick=()=> last?finish():startQuestion();
+}
+function hostFinal(){
+  const arr=ranked(), [a,b,c]=arr;
+  const pod=(p,cls,n)=>p?`<div class="pod ${cls}"><div class="nm">${esc(p.name)}</div><div class="sc">${fmt(p.score)} pts</div><div class="blk">${n}</div></div>`:`<div class="pod ${cls}"></div>`;
+  app.innerHTML=`<div class="host"><header class="hbar"><div class="logo"><i>r</i>-<span>Rush</span></div><div class="sub">Final results · Chapter 3: Describing Relationships</div></header>
+    <div class="board"><h2>🎉 Final Podium</h2>
+      <div class="podium">${pod(b,'p2',2)}${pod(a,'p1',1)}${pod(c,'p3',3)}</div>
+      ${arr.slice(3,10).map((p,i)=>`<div class="row" style="animation-delay:${i*0.06}s;font-size:1.1em"><span class="rk">#${p.rank}</span><span class="nm">${esc(p.name)}</span><span class="sc">${fmt(p.score)}</span></div>`).join('')}
+    </div>
+    <div class="controls"><button class="ghost" id="again">↺ Play again (same room)</button></div></div>`;
+  document.getElementById('again').onclick=()=>{
+    if(!confirm('Reset all scores and go back to the lobby?')) return;
+    for(const p of hostPlayers()){p.score=0;p.streak=0;}
+    H.phase='lobby'; H.qi=-1; H.lastGain=new Map(); renderHost(); hostSave();
+    for(const p of hostPlayers()) syncPlayer(p);
+  };
+}
+
+/* ===================================================================
+   PLAYER
+   =================================================================== */
+const P = {pid:null, code:null, name:null, peer:null, conn:null, st:null, deadline:0, duration:1, pending:null, retry:0, tick:null, kicked:false};
+
+function startPlayer(code, name){
+  if(!needPeer()) return;
+  P.pid = localStorage.getItem('rrush-pid') || (Math.random().toString(36).slice(2)+Date.now().toString(36));
+  localStorage.setItem('rrush-pid', P.pid);
+  localStorage.setItem('rrush-player', JSON.stringify({code, name, t:Date.now()}));
+  P.code=code; P.name=name;
+  history.replaceState(null,'',BASE+'?join='+code);
+  playerMsg('<div class="spinner"></div>', 'Joining room '+esc(code)+'…', 'Connecting to the big screen.');
+  connectPlayer();
+  if(!P.tick) P.tick=setInterval(playerTick,200);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden && !(P.conn&&P.conn.open)) connectPlayer(); });
+}
+function connectPlayer(){
+  if(P.kicked) return;
+  clearTimeout(P.retryTimer);
+  const go=()=>{
+    const conn=P.peer.connect(PREFIX+P.code,{reliable:true, serialization:'json'});
+    P.conn=conn;
+    const guard=setTimeout(()=>{ if(!conn.open){ try{conn.close();}catch(e){} retryLater('Still connecting…'); } }, 12000);
+    conn.on('open',()=>{ clearTimeout(guard); P.retry=0; conn.send({t:'join', pid:P.pid, name:P.name}); });
+    conn.on('data',onHostMsg);
+    conn.on('close',()=>{ clearTimeout(guard); if(P.conn===conn) retryLater('Connection lost. Reconnecting…'); });
+    conn.on('error',()=>{ clearTimeout(guard); if(P.conn===conn) retryLater('Connection problem. Reconnecting…'); });
+  };
+  if(P.peer && !P.peer.destroyed && P.peer.open){ go(); return; }
+  if(P.peer){ try{P.peer.destroy();}catch(e){} }
+  P.peer=new Peer({debug:1});
+  P.peer.on('open', go);
+  P.peer.on('disconnected',()=>{ if(!P.peer.destroyed) try{P.peer.reconnect();}catch(e){} });
+  P.peer.on('error', err=>{
+    if(err.type==='peer-unavailable') retryLater(P.st ? 'The big screen went offline. Reconnecting…' : 'Room '+esc(P.code)+' isn\'t open yet. Check the code on the big screen.', !P.st);
+    else if(['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(err.type)) { try{P.peer.destroy();}catch(e){} retryLater('Network problem. Retrying…'); }
+  });
+}
+function retryLater(text, showBack){
+  if(P.kicked) return;
+  P.retry++;
+  const wait=Math.min(1500*P.retry, 6000);
+  if(P.retry>=2 || !P.st) playerMsg('<div class="spinner"></div>', text, `Trying again in a moment…${P.retry>=4?'<br>If this keeps happening, switch between Wi-Fi and cellular data.':''}${showBack?'<br><br><a href="./" style="color:var(--brand)">← Change room code</a>':''}`);
+  clearTimeout(P.retryTimer);
+  P.retryTimer=setTimeout(connectPlayer, wait);
+}
+function onHostMsg(m){
+  if(!m||typeof m!=='object') return;
+  if(m.name) P.name=m.name;
+  if(typeof m.score==='number') P.score=m.score;
+  if(m.t==='kicked'){ P.kicked=true; try{P.conn.close();}catch(e){} return playerMsg('👋','You were removed from the game','Ask the presenters if this was a mistake.'); }
+  if(m.t==='locked'){ return; }
+  P.st=m;
+  if(m.t==='lobby') return playerMsg('✅', 'You\'re in!', `Playing as <span class="pill">${esc(P.name)}</span><br><br>Watch the big screen. The game starts soon.`);
+  if(m.t==='question'){
+    P.deadline=performance.now()+m.remaining; P.duration=m.duration;
+    if(m.answered){ P.pending=null; return lockedScreen(); }
+    if(P.pending && P.pending.qi===m.qi){ P.conn.send(P.pending); return lockedScreen(); }
+    P.pending=null;
+    return playerQuestion(m);
+  }
+  if(m.t==='result') return playerResult(m);
+  if(m.t==='final') return playerMsg(m.rank===1?'🏆':m.rank<=3?'🥇':'🎉', `You finished #${m.rank} of ${m.of}`, `<span class="pill">${esc(P.name)} · ${fmt(P.score)} pts</span><br><br>Good luck on the midterm!`);
+}
+function playerHeader(){
+  return `<div class="pbar"><span class="me">${esc(P.name)}</span><span>${fmt(P.score||0)} pts</span></div>`;
+}
+function playerMsg(icon, big, sub, cls=''){
+  app.innerHTML=`<div class="phone">${P.name?playerHeader():''}<div class="msg ${cls}"><div class="huge">${icon}</div><div class="big">${big}</div><div class="sub">${sub||''}</div></div></div>`;
+}
+function playerQuestion(m){
+  const q=BYID[m.id]; if(!q) return;
+  let body;
+  if(q.type==='mcq'){
+    body=`<div class="pchoices">${q.choices.map((c,i)=>`<button class="pchoice c${i}" data-i="${i}"><span class="shape">${SHAPES[i]}</span><span>${c}</span></button>`).join('')}</div>`;
+  } else {
+    body=`<div class="slider"><div class="val" id="rv">0.00</div><input type="range" id="rr" min="-1" max="1" step="0.01" value="0" aria-label="Your guess for r"><div class="ends"><span>−1</span><span>0</span><span>+1</span></div><button class="primary" id="lock">Lock in my guess</button></div>`;
+  }
+  app.innerHTML=`<div class="phone">${playerHeader()}<div class="tbar"><div id="tb"></div></div>
+    <div class="ptopic">Q${m.n}/${m.total} · ${q.topic}</div>
+    <div class="pstem">${q.stem}</div>
+    ${q.fig?`<div class="pfig">${figHTML(q)}</div>`:''}
+    ${body}</div>`;
+  const submit=msg=>{ P.pending={...msg, t:'answer', qi:m.qi}; if(P.conn&&P.conn.open) P.conn.send(P.pending); lockedScreen(); };
+  if(q.type==='mcq') document.querySelectorAll('.pchoice').forEach(b=>b.onclick=()=>{ if(navigator.vibrate) navigator.vibrate(30); submit({choice:+b.dataset.i}); });
+  else {
+    const rr=document.getElementById('rr'), rv=document.getElementById('rv');
+    rr.oninput=()=>{ const v=+rr.value; rv.textContent=(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2); };
+    document.getElementById('lock').onclick=()=>submit({value:+rr.value});
+  }
+}
+function lockedScreen(){
+  const pend=P.pending, q=P.st&&BYID[P.st.id];
+  let what='';
+  if(pend && q){ what = q.type==='mcq' ? `<span class="pill">${SHAPES[pend.choice]} ${q.choices[pend.choice]}</span>` : `<span class="pill">r ≈ ${pend.value.toFixed(2)}</span>`; }
+  app.innerHTML=`<div class="phone">${playerHeader()}<div class="tbar"><div id="tb"></div></div><div class="msg"><div class="huge">🔒</div><div class="big">Answer locked in!</div><div class="sub">${what}<br><br>Waiting for everyone else…</div></div></div>`;
+}
+function playerResult(m){
+  P.pending=null;
+  const q=BYID[m.id];
+  let corr='';
+  if(q.type==='mcq') corr=`Correct answer:<br><span class="pill">${SHAPES[m.correct]} ${q.choices[m.correct]}</span>`;
+  else corr=`Actual r = <b>${m.correct.toFixed(2)}</b>${m.answered?` · you guessed <b>${m.value.toFixed(2)}</b>`:''}`;
+  const head = !m.answered ? ['⏰','Time\'s up!','bad'] : m.ok ? ['✅','Correct!','ok'] : (q.type==='guess' && m.gain>0) ? ['📏','Close!','ok'] : ['❌','Not quite','bad'];
+  playerMsg(head[0], head[1], `${m.gain?`<div class="big" style="font-size:1.6em;color:var(--ok)">+${fmt(m.gain)}</div>`:''}${m.streak>=2?`🔥 ${m.streak} in a row!<br>`:''}${corr}<br><br><span class="pill">#${m.rank} of ${m.of} · ${fmt(P.score)} pts</span>`, head[2]);
+}
+function playerTick(){
+  const tb=document.getElementById('tb'); if(!tb||!P.st||P.st.t!=='question') return;
+  const left=Math.max(0,P.deadline-performance.now());
+  tb.style.width=(left/P.duration*100)+'%';
+}
+
+/* ===================================================================
+   ROUTER
+   =================================================================== */
+if(params.has('host')) startHost();
+else {
+  const code=(params.get('join')||'').replace(/\D/g,'').slice(0,4);
+  const saved=JSON.parse(localStorage.getItem('rrush-player')||'{}');
+  if(code && saved.code===code && saved.name && Date.now()-(saved.t||0) < 3*3600e3) startPlayer(code, saved.name);
+  else landing(code);
+}
+</script>
+</body>
+</html>
