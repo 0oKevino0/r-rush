@@ -357,6 +357,8 @@ const BASE=location.origin+location.pathname;
 const TEST=/\/test\/(index\.html)?$/.test(location.pathname)||params.has('test');
 const PREFIX=TEST?'lurk-test-':'lurk-v3-';
 const KEY=TEST?'lvt-':'lv-';
+/* on the test site each browser tab is its own player, so one computer can play several phones */
+const PST=TEST?sessionStorage:localStorage;
 const NIGHT_MS=50000, DEBATE_MS=50000, VOTE_MS=30000;
 
 /* ---------------- utilities ---------------- */
@@ -674,13 +676,13 @@ function needPeer(){
 }
 const joinURL=code=>BASE+'?join='+code;
 const prettyURL=u=>u.replace(/^https?:\/\//,'').replace(/\?.*$/,'');
-function qrSVG(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true});}catch(e){return '';}}
+function qrSVG(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:8,margin:4,scalable:true});}catch(e){return '';}}
 
 /* ==========================================================================
    LANDING (phones)
    ========================================================================== */
 function landing(pref){
-  let saved={}; try{saved=JSON.parse(localStorage.getItem(KEY+'player')||'{}');}catch(e){}
+  let saved={}; try{saved=JSON.parse(PST.getItem(KEY+'player')||'{}');}catch(e){}
   let face=Number.isInteger(saved.face)?saved.face:newFace();
   const nA=AVATARS.length, col=Math.floor(face/nA)%AV_BG.length;
   app.innerHTML=`<div class="P land">
@@ -769,32 +771,50 @@ const hostSave=throttle(()=>{try{
     players:plist().map(p=>({pid:p.pid,bot:!!p.bot,name:p.name,face:p.face,role:p.role,alive:p.alive,obs:p.obs,notes:p.notes,pending:p.pending,correct:p.correct,answered:p.answered,peeked:p.peeked,how:p.how,died:p.died}))}));
 }catch(e){}},400);
 
+/* ?host=1234 opens that exact room, so a printed join link (?join=1234) always matches */
+const WANT=(()=>{const c=(params.get('host')||'').replace(/\D/g,'');return /^[1-9]\d{3}$/.test(c)?c:null;})();
 function startHost(){
   if(!needPeer()) return;
   let s=null; try{s=JSON.parse(localStorage.getItem(KEY+'host')||'null');}catch(e){}
-  if(s&&Date.now()-s.t<3*3600e3&&s.players&&s.players.length&&s.phase!=='lobby'){
+  const recent=s&&Date.now()-s.t<3*3600e3;
+  if(recent&&s.players&&s.players.length&&s.phase!=='lobby'){
     app.innerHTML=`<div class="P land"><h1>Resume the<br><span>last game?</span></h1><p class="lede">Room ${esc(s.code)} · ${s.players.length} players · ${s.phase==='end'?'finished':s.phase==='tut'?'how to play':s.phase==='roles'?'handing out roles':'night '+(s.round+1)+' of '+s.cases.length}</p><button class="btn red" id="res">Resume game</button><button class="btn dk" id="new">Start a new game</button></div>`;
     $('#res').onclick=()=>{
       Object.assign(H,{code:s.code,phase:s.phase,tut:s.tut||0,round:s.round,cases:s.cases,nLurk:s.nLurk,step:s.step,revealed:s.revealed,votes:new Map(s.votes||[]),log:s.log||[],accs:s.accs||[],lastProtect:s.lastProtect,out:s.out,winner:s.winner,how:s.how});
       if(s.N) H.N={ans:new Map(s.N.ans),act:new Map(s.N.act),res:s.N.res};
       for(const p of s.players) H.players.set(p.pid,{...p,conn:null,connected:!!p.bot});
       if(H.phase==='night'||H.phase==='board'||H.phase==='vote'){H.duration=H.phase==='night'?NIGHT_MS:H.phase==='vote'?VOTE_MS:DEBATE_MS;H.endsAt=Date.now()+H.duration;}
-      openHostPeer(true);
+      H.keep=true; openHostPeer(true);
     };
-    $('#new').onclick=()=>{localStorage.removeItem(KEY+'host');openHostPeer(false);};
+    $('#new').onclick=()=>{localStorage.removeItem(KEY+'host');H.code=WANT;H.keep=!!WANT;openHostPeer(false);};
     return;
   }
+  /* reloading the lobby keeps the same room code and the practice bots */
+  if(recent&&s.phase==='lobby'&&s.code&&(!WANT||WANT===s.code)){
+    H.code=s.code; if(Array.isArray(s.cases)&&s.cases.length) H.cases=s.cases; if(s.nLurk!=null) H.nLurk=s.nLurk;
+    for(const p of s.players||[]) if(p.bot) H.players.set(p.pid,{...p,connected:true,role:null,alive:false,obs:false,notes:[],pending:[],correct:0,answered:0,peeked:false});
+  }
+  if(!H.code) H.code=WANT;
+  H.keep=!!H.code;
   openHostPeer(false);
+}
+function hostBusy(resume){
+  app.innerHTML=`<div class="P"><div class="msg"><div class="big">Room ${esc(H.code)} is already open</div><div class="sub">Another tab or computer is showing this room right now. Close that one, then try again.</div><button class="btn red" id="again">Try again</button><button class="btn dk" id="other">Open a different room</button></div></div>`;
+  $('#again').onclick=()=>openHostPeer(resume);
+  $('#other').onclick=()=>{H.keep=false;H.code=null;openHostPeer(false);};
 }
 function openHostPeer(resume,tries=0){
   if(!H.code) H.code=String(1000+Math.floor(Math.random()*9000));
-  app.innerHTML=`<div class="P"><div class="msg"><div class="spinner"></div><div class="big">Opening room ${esc(H.code)}…</div><div class="sub">Connecting to the game network.</div></div></div>`;
+  app.innerHTML=`<div class="P"><div class="msg"><div class="spinner"></div><div class="big">Opening room ${esc(H.code)}…</div><div class="sub">${tries?'This room is still in use, maybe by a tab that just closed. Trying again…':'Connecting to the game network.'}</div></div></div>`;
   const peer=new Peer(PREFIX+H.code,{debug:1}); H.peer=peer;
-  peer.on('open',()=>{H.opened=true;render();hostSave();});
+  peer.on('open',()=>{H.opened=true;try{history.replaceState(null,'',BASE+'?host='+H.code);}catch(e){}render();hostSave();});
   peer.on('connection',conn=>{conn.on('data',m=>hostOnMsg(conn,m));conn.on('close',()=>hostConnGone(conn));conn.on('error',()=>hostConnGone(conn));});
   peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{peer.reconnect();}catch(e){}},1000);});
   peer.on('error',err=>{
-    if(err.type==='unavailable-id'&&!H.opened){peer.destroy();if(resume&&tries<12){setTimeout(()=>openHostPeer(true,tries+1),2500);return;}H.code=null;setTimeout(()=>openHostPeer(false),200);return;}
+    if(err.type==='unavailable-id'&&!H.opened){peer.destroy();
+      if(H.keep&&tries<8){setTimeout(()=>openHostPeer(resume,tries+1),2500);return;}
+      if(H.keep){hostBusy(resume);return;}
+      H.code=null;setTimeout(()=>openHostPeer(false),200);return;}
     if(['network','server-error','socket-error','socket-closed'].includes(err.type)&&!H.opened){app.innerHTML=`<div class="P"><div class="msg"><div class="big">Can’t reach the game network</div><div class="sub">${esc(err.type)}: check the internet connection, then reload.</div><button class="btn" onclick="location.reload()">Reload</button></div></div>`;}
     console.warn('peer error',err.type);
   });
@@ -807,6 +827,7 @@ function openHostPeer(resume,tries=0){
     if(e.key==='f'||e.key==='F') toggleFS();
     if(e.key==='m'||e.key==='M'){SFX.toggle();const s=$('#snd');if(s)s.innerHTML=SFX.on?IC.snd:IC.mute;}
   };
+  if(H.wired) return; H.wired=true;
   document.addEventListener('pointerdown',()=>SFX.init(),{once:true});
   window.addEventListener('resize',()=>{fitHost();fitWall();drawStrings();});
 }
@@ -1055,10 +1076,10 @@ function hostLobby(){
     </section>
     <section class="wallwrap" id="ww"><div class="wall" id="wall"></div><div class="emptyhint" id="empty">Waiting for<br>players…</div></section>`,
     {cls:'lobby',cue:'Scan the QR code, type a nickname, and pick a character.',primary:'Start: how to play',onGo:startTut,
-     extra:(TEST?`<button class="sec" id="addb">+5 practice bots</button>${plist().some(p=>p.bot)?'<button class="sec" id="rmb">Remove bots</button>':''}`:'')+'<button class="sec" id="setb">Settings</button><button class="sec" id="skipt">Skip tutorial</button>'});
+     extra:(TEST?`<button class="sec" id="addb">+5 practice bots</button><button class="sec" id="tph">Open a test phone</button>${plist().some(p=>p.bot)?'<button class="sec" id="rmb">Remove bots</button>':''}`:'')+'<button class="sec" id="setb">Settings</button><button class="sec" id="skipt">Skip tutorial</button>'});
   $('#skipt').onclick=startGame;
   $('#setb').onclick=openSettings;
-  if(TEST){$('#addb').onclick=()=>addBots(5);const rb=$('#rmb');if(rb)rb.onclick=removeBots;}
+  if(TEST){$('#addb').onclick=()=>addBots(5);$('#tph').onclick=()=>window.open(joinURL(H.code),'_blank','noopener,width=420,height=860');const rb=$('#rmb');if(rb)rb.onclick=removeBots;}
   lobbyWall();
 }
 function openSettings(){
@@ -1277,8 +1298,8 @@ const P={pid:null,code:null,name:null,face:1,peer:null,conn:null,st:null,local:{
 function sendHost(m){if(P.conn&&P.conn.open){try{P.conn.send(m);}catch(e){}return true;}return false;}
 function startPlayer(code,name,face){
   if(!needPeer()) return;
-  P.pid=localStorage.getItem(KEY+'pid')||(Math.random().toString(36).slice(2)+Date.now().toString(36)); localStorage.setItem(KEY+'pid',P.pid);
-  localStorage.setItem(KEY+'player',JSON.stringify({code,name,face,t:Date.now()}));
+  P.pid=PST.getItem(KEY+'pid')||(Math.random().toString(36).slice(2)+Date.now().toString(36)); PST.setItem(KEY+'pid',P.pid);
+  PST.setItem(KEY+'player',JSON.stringify({code,name,face,t:Date.now()}));
   Object.assign(P,{code,name,face});
   history.replaceState(null,'',BASE+'?join='+code);
   pMsg('<div class="spinner"></div>',`Joining room ${esc(code)}…`,'Connecting to the big screen.');
@@ -1303,14 +1324,14 @@ function connectPlayer(){
   P.peer.on('open',go);
   P.peer.on('disconnected',()=>{if(!P.peer.destroyed)try{P.peer.reconnect();}catch(e){}});
   P.peer.on('error',err=>{
-    if(err.type==='peer-unavailable') retryLater(P.st?'The big screen went offline. Reconnecting…':`Room ${esc(P.code)} isn’t open yet. Check the code on the big screen.`,!P.st);
+    if(err.type==='peer-unavailable') retryLater(P.st?'The big screen went offline. Reconnecting…':`Room ${esc(P.code)} isn’t open yet`,!P.st,P.st?'':'Open the big screen first. This page joins by itself as soon as the room opens.');
     else if(['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(err.type)){try{P.peer.destroy();}catch(e){}retryLater('Network problem. Retrying…');}
   });
 }
-function retryLater(text,back){
+function retryLater(text,back,hint){
   if(P.kicked) return; P.retry++;
-  if(P.retry>=2||!P.st) pMsg('<div class="spinner"></div>',text,`Trying again in a moment…${P.retry>=4?'<br>If this keeps happening, switch between Wi-Fi and cellular data.':''}${back?'<br><br><a class="link" href="./">Change room code</a>':''}`);
-  clearTimeout(P.retryTimer); P.retryTimer=setTimeout(connectPlayer,Math.min(1500*P.retry,6000));
+  if(P.retry>=2||!P.st) pMsg('<div class="spinner"></div>',text,`${hint?esc(hint)+'<br>':''}Trying again in a moment…${P.retry>=4?'<br>If this keeps happening, switch between Wi-Fi and cellular data.':''}${back?'<br><br><a class="link" href="./">Change room code</a>':''}`);
+  clearTimeout(P.retryTimer); P.retryTimer=setTimeout(connectPlayer,Math.min(1500*P.retry,P.st?6000:3000));
 }
 function pMsg(icon,big,sub){app.innerHTML=`<div class="P"><div class="msg">${icon}<div class="big">${big}</div><div class="sub">${sub||''}</div></div></div>`;}
 function onHostMsg(m){
@@ -1438,7 +1459,7 @@ function renderP(same){
 if(params.has('host')) startHost();
 else{
   const code=(params.get('join')||'').replace(/\D/g,'').slice(0,4);
-  let saved=null; try{saved=JSON.parse(localStorage.getItem(KEY+'player')||'null');}catch(e){}
+  let saved=null; try{saved=JSON.parse(PST.getItem(KEY+'player')||'null');}catch(e){}
   if(code&&saved&&saved.code===code&&saved.name&&Date.now()-saved.t<3*3600e3) startPlayer(code,saved.name,saved.face||newFace());
   else landing(code);
 }
