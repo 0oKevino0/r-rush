@@ -345,6 +345,73 @@ b{font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .track span.rn{color:var(--chalk);font-weight:800;margin-right:.4em;box-shadow:none}
 .rsheet .rrow svg{width:2.3em}
+
+/* morning: a newspaper front page, so it never looks like the vote result */
+.dawnst{display:grid;place-items:center}
+.news{background:#ece8de;color:#1b1916;font-family:Georgia,"Times New Roman",serif;box-shadow:var(--sh);position:relative}
+.news.big{width:min(52em,94%);padding:1em 1.9em 1.4em;transform:rotate(-1.2deg);animation:spinin 1s .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes spinin{from{transform:rotate(-660deg) scale(.06);opacity:0}35%{opacity:1}to{transform:rotate(-1.2deg) scale(1)}}
+.news .mast{display:flex;align-items:baseline;justify-content:space-between;gap:1em;border-bottom:4px double #1b1916;padding-bottom:.3em}
+.news .mast h1{font:700 2.4em/1 Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.news .mast .ed{font:700 .78em var(--type);text-transform:uppercase;letter-spacing:.1em;color:#4a4540;white-space:nowrap}
+.news .hl{font:900 2.7em/1.02 Georgia,"Times New Roman",serif;margin:.3em 0 .35em;text-transform:uppercase;letter-spacing:-.015em;color:#14120f}
+.news .cols{display:grid;grid-template-columns:12.5em minmax(0,1fr);gap:1.5em;border-top:1px solid #1b1916;padding-top:.85em;align-items:start}
+.news figure{margin:0}
+.news .nph{aspect-ratio:1;position:relative;border:1px solid #1b1916;overflow:hidden;background:#d6d1c6}
+.news .nph svg{display:block;width:100%;height:100%;filter:grayscale(1) contrast(1.15) brightness(1.03)}
+.news .nph::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(20,18,15,.22) 30%,transparent 34%) 0 0/4px 4px;pointer-events:none}
+.news .nph.none{display:grid;place-content:center;text-align:center;background:#dcd7cc}
+.news .nph.none::after{display:none}
+.news .nph.none b{font:700 5em/1 Georgia,serif}
+.news .nph.none span{font:italic .95em Georgia,serif;padding:0 .8em}
+.news figcaption{font:italic .88em/1.3 Georgia,serif;margin-top:.35em;color:#3a3530}
+.news .body{font-size:1.12em;line-height:1.5}
+.news.big .body{font-size:1.4em;line-height:1.45}
+.news .body p{margin:0 0 .65em}
+.news .lead::first-letter{float:left;font:700 3.1em/.82 Georgia,serif;margin:.05em .08em 0 0}
+.news .next{font-family:var(--type);font-size:.88em;border-top:1px solid #b9b2a5;padding-top:.5em;break-inside:avoid}
+.news.sm{margin-top:10px;padding:12px 14px 14px;font-size:13px;transform:rotate(-.6deg);animation:spinin .8s cubic-bezier(.22,1,.36,1) both}
+.news.sm .mast h1{font-size:1.65em}
+.news.sm .mast .ed:last-child{display:none}
+.news.sm .hl{font-size:2em}
+.news.sm .cols{grid-template-columns:8.5em minmax(0,1fr);gap:12px}
+.news.sm .body{font-size:1.15em}
+.news.sm .next{display:none}
+
+/* vote result: a tally sheet and a revealed role card */
+.verdst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3.5em;align-items:center;padding:0 2.5em}
+.tally{justify-self:end;width:100%;max-width:29em;padding:1em 1.6em 1.3em;transform:rotate(-1deg);background:var(--paper) repeating-linear-gradient(transparent 0 2.95em,rgba(70,100,140,.1) 2.95em calc(2.95em + 1px))}
+.tally h3{font:1.7em var(--marker);font-weight:400;margin:0 0 .25em;border-bottom:2px solid var(--ink);padding-bottom:.15em;display:flex;justify-content:space-between;align-items:baseline}
+.tally h3 small{font:700 .45em var(--type);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.trow{display:grid;grid-template-columns:2.4em minmax(0,8em) minmax(0,1fr) 1.6em;gap:.8em;align-items:center;padding:.4em .2em;border-bottom:1.5px dashed var(--rule);position:relative}
+.trow .fc{width:2.4em;height:2.4em;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e4ddd0;color:var(--muted);font-weight:800}
+.trow .fc svg{width:100%;height:100%;display:block}
+.trow .tn{font-size:1.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow.skip .tn{color:var(--muted);font-weight:600}
+.trow .marks svg{height:2em;display:block}
+.marks path{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-dasharray:40;stroke-dashoffset:40;animation:draw .2s ease-out forwards;animation-delay:var(--d)}
+.trow .n{font:800 1.35em var(--type);text-align:right}
+.trow .circ{position:absolute;left:2.7em;right:-.7em;top:-.35em;bottom:-.35em;width:calc(100% - 2em);height:calc(100% + .7em);z-index:2;pointer-events:none;overflow:visible}
+.trow .circ path{fill:none;stroke:var(--red);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;animation:draw2 .8s ease forwards}
+.outbox{display:flex;flex-direction:column;align-items:flex-start;gap:.6em}
+.olab{font:2em/1 var(--marker);color:var(--ink)}
+.opair{display:flex;align-items:center}
+.opair .bigpol{position:relative;z-index:2;width:12.5em;--pw:12.5em}
+.idc{position:relative;z-index:1;width:11em;margin-left:-.6em;background:var(--card);color:var(--ink);border-top:.6em solid var(--ink);padding:.75em 1em 1em;text-align:center;box-shadow:var(--sh);opacity:0;transform:translateX(-75%) rotate(-8deg) scale(.9);transition:transform .75s cubic-bezier(.2,1.25,.4,1),opacity .25s}
+.idc.show{opacity:1;transform:rotate(3deg)}
+.idc.bad{border-top-color:var(--red)}
+.idc .t{display:block;font:700 .72em var(--type);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.idc svg{width:4.6em;height:4.6em;display:block;margin:.45em auto .25em}
+.idc .rn{display:block;font:1.75em/1.1 var(--marker);font-weight:400}
+.idc .ver{display:inline-block;margin-top:.5em;padding:.12em .55em;border:.14em solid currentColor;font:800 .95em var(--type);text-transform:uppercase;letter-spacing:.04em}
+.idc.bad .rn,.idc.bad .ver{color:var(--red)}
+.nobody{padding:1.3em 1.8em 1.4em;max-width:24em;transform:rotate(1deg)}
+.nobody p{margin:.5em 0 0;font-size:1.15em}
+.vres h2{font:28px/1.1 var(--marker);font-weight:400;margin:4px 0 6px}
+.vres .vlab,.vres .t{font:700 12px var(--type);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.vres .idc{opacity:1;transform:none;margin:12px auto 6px;width:auto;max-width:15em;font-size:15px;box-shadow:none;border:1.5px solid var(--rule);border-top-width:9px}
+.vres .idc.bad{border-top-color:var(--red)}
+.vres .myv{margin:10px 0 0;padding-top:8px;border-top:1.5px dashed var(--rule)}
 </style>
 </head>
 <body>
@@ -906,12 +973,12 @@ function syncPlayer(p){
     if(p.role&&p.alive) st.targets=targetsFor(p);
     if(isLurk(p)&&p.alive) st.picks=aliveP().filter(isLurk).filter(l=>l.pid!==p.pid).map(l=>({name:l.name,target:N.act.has(l.pid)?(N.act.get(l.pid)?nm(N.act.get(l.pid)):'(skipped)'):null}));
   }
-  if(H.phase==='dawn'&&H.N&&H.N.res){const v=H.N.res.victim; st.victim=v?{name:H.players.get(v).name,me:v===p.pid}:null;}
+  if(H.phase==='dawn'&&H.N&&H.N.res){const r=H.N.res,v=r.victim?H.players.get(r.victim):null; st.victim=v?{name:v.name,face:v.face,role:v.role,me:v.pid===p.pid}:null; st.dres={saved:!!r.saved,fumbled:!!r.fumbled};}
   if(H.phase==='review'){st.ans=H.N&&H.N.ans.has(p.pid)?H.N.ans.get(p.pid):null;st.revealed=H.revealed;if(H.revealed)st.answer=curCase().answer;}
   if(['board','vote','verdict','end'].includes(H.phase)||(H.phase==='review'&&H.revealed)) st.log=publicLog();
   if(H.phase==='board'){st.remaining=H.endsAt-Date.now();st.duration=H.duration;}
   if(H.phase==='vote'){st.remaining=H.endsAt-Date.now();st.duration=H.duration;st.vote=H.votes.get(p.pid)||null;st.targets=aliveP().filter(x=>x.pid!==p.pid).map(x=>({pid:x.pid,name:x.name,face:x.face}));}
-  if(H.phase==='verdict'&&H.out){const o=H.out.pid?H.players.get(H.out.pid):null;st.out=o?{name:o.name,role:o.role,me:o.pid===p.pid}:null;st.reason=H.out.reason;}
+  if(H.phase==='verdict'&&H.out){const o=H.out.pid?H.players.get(H.out.pid):null;st.out=o?{name:o.name,face:o.face,role:o.role,me:o.pid===p.pid}:null;st.reason=H.out.reason;const mv=H.votes.get(p.pid);st.myVote=mv?(mv==='skip'?'skip':(H.players.get(mv)||{}).name||null):null;}
   if(H.phase==='end'){st.winner=H.winner;st.how=H.how;st.cast=roled().map(x=>({name:x.name,face:x.face,role:x.role,alive:x.alive}));}
   send(p,st);
 }
@@ -1007,7 +1074,7 @@ function closeVote(){
   else if(skip>=entries[0][1]) reason='skip';
   else {out=entries[0][0];reason='out';}
   if(out){const o=H.players.get(out);o.alive=false;o.how='vote';o.died=H.round;}
-  H.out={pid:out,reason,tally:entries.slice(0,6).map(([pid,n])=>({name:H.players.get(pid).name,n})),skip};
+  H.out={pid:out,reason,tally:entries.slice(0,6).map(([pid,n])=>({pid,name:H.players.get(pid).name,face:H.players.get(pid).face,n})),skip};
   checkWin(); if(!H.winner&&H.round>=H.cases.length-1){H.winner='lurk';H.how='time';}
   H.phase='verdict'; render(); syncAll(); hostSave();
 }
@@ -1035,8 +1102,8 @@ function track(){
   const ph=H.phase;
   if(ph==='end') return '<div class="trackl">Case closed</div>';
   const pre=['lobby','tut','roles'].includes(ph);
-  const S=pre?[['lobby','Join'],['tut','How to play'],['roles','Secret roles'],['night','Night 1']]:[['night','Night'],['dawn','Morning'],['review','Solve together'],['board','Debate'],['vote','Vote']];
-  const cur=ph==='verdict'?'vote':ph, k=S.findIndex(s=>s[0]===cur);
+  const S=pre?[['lobby','Join'],['tut','How to play'],['roles','Secret roles'],['night','Night 1']]:[['night','Night'],['dawn','Morning news'],['review','Solve together'],['board','Debate'],['vote','Vote'],['verdict','Result']];
+  const k=S.findIndex(s=>s[0]===ph);
   return `<div class="track">${pre?'':`<span class="rn">Round ${H.round+1} of ${H.cases.length}</span>`}${S.map(([id,l],i)=>`${i?'<i>›</i>':''}<span class="${i<k?'done':i===k?'on':''}">${l}</span>`).join('')}</div>`;
 }
 function frame(main,o={}){
@@ -1188,15 +1255,21 @@ function hostNight(){
   liveUpdate();
 }
 
-/* dawn */
+/* dawn: the morning newspaper (shared with the phones) */
+function newsHTML(o){
+  const v=o.victim,r=o.res||{},me=!!o.me;
+  const hl=v?(me?'You were confounded overnight':`${esc(v.name)} confounded overnight`):r.saved?'Reviewer stops a Lurker attack':r.fumbled?'Lurkers fumble the data':'A quiet night';
+  const lead=v?'The Lurkers struck after dark.':r.saved?'The Lurkers went after someone, but the Reviewer protected them just in time.':r.fumbled?'The Lurkers picked a target, but none of them solved the case, so the attack failed.':'The Lurkers did not strike last night.';
+  const body=v?`${me?'You were':esc(v.name)+' was'} <b>${article(v.role)} ${roleName(v.role)}</b>. ${me?'You are':'They are'} now a ghost: ghosts don’t talk, but they keep solving the cases.`:'Nobody was lost. Everyone is still in the game.';
+  const fig=v?`<figure><div class="nph">${faceSVG(v.face)}</div><figcaption>${esc(v.name)}, ${article(v.role)} ${roleName(v.role)}</figcaption></figure>`:'<figure><div class="nph none"><b>0</b><span>players lost overnight</span></div></figure>';
+  return `<article class="news ${o.cls||''}"><header class="mast"><span class="ed">Night ${(o.round|0)+1}</span><h1>The Morning Report</h1><span class="ed">Morning edition</span></header>
+    <h2 class="hl">${hl}</h2><div class="cols">${fig}<div class="body"><p class="lead">${lead}</p><p>${body}</p><p class="next"><b>Next:</b> we solve last night’s case together, step by step.</p></div></div></article>`;
+}
 function hostDawn(){
   const r=H.N.res,v=r.victim?H.players.get(r.victim):null;
-  let main;
-  if(v) main=`<div class="spot"><div class="bigpol" id="vp">${pol(v,{rot:-2})}</div><p class="headline">${esc(v.name)} was confounded overnight.</p><p class="subline" id="vrole" style="opacity:0">They were ${article(v.role)} ${roleName(v.role)}. They are now a ghost: ghosts don’t talk.</p></div>`;
-  else main=`<div class="notice paper tape"><p class="headline">${r.saved?'The Lurkers struck, but the Reviewer was ready.':r.fumbled?'The Lurkers fumbled the data.':'A quiet night.'}</p><p class="subline" style="margin-top:.4em">${r.saved?'Nobody was lost. Someone was protected just in time.':r.fumbled?'No Lurker solved the case, so their strike failed. Nobody was lost.':'Nobody was lost.'}</p></div>`;
-  frame(main,{cls:'center',dawn:true,cue:'Morning. Here is what happened overnight.',primary:H.winner?'Work the last case':'Solve the case together',onGo:startReview});
-  if(v) setTimeout(()=>{const box=$('#vp .pol');if(!box||H.phase!=='dawn')return;box.insertAdjacentHTML('beforeend',`<span class="stamp slam">Confounded</span>`);box.classList.add('shake','dead');SFX.stamp();const vr=$('#vrole');if(vr){vr.style.transition='opacity .6s';vr.style.opacity=1;}},1500);
-  else setTimeout(()=>SFX.reveal(),700);
+  frame(newsHTML({victim:v&&{name:v.name,face:v.face,role:v.role},res:r,round:H.round,cls:'big'}),
+    {cls:'dawnst',dawn:true,cue:v?'Morning news: the Lurkers struck overnight.':'Morning news: nobody was lost overnight.',primary:H.winner?'Work the last case':'Solve the case together',onGo:startReview});
+  setTimeout(()=>{if(H.phase!=='dawn')return;SFX.noise(.35,.2);setTimeout(()=>v?SFX.bad():SFX.reveal(),250);},1300);
 }
 
 /* review */
@@ -1265,16 +1338,34 @@ function drawStrings(){
   svg.innerHTML=lines.map(l=>{const [x1,y1]=l.a,[x2,y2]=l.b,d=Math.hypot(x2-x1,y2-y1),sag=Math.min(40,d*.12);const len=Math.ceil(d*1.15+20);return `<path class="${prev.has(l.k)?'':'new'}" style="--len:${len}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}Q${((x1+x2)/2).toFixed(1)} ${((y1+y2)/2+sag).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;}).join('');
 }
 
-/* verdict */
+/* verdict: count the votes as tally marks, then reveal the role card */
+function tallyMarks(n,k,per){
+  const g=Math.ceil(n/5);let s='';
+  for(let gi=0;gi<g;gi++){const x=gi*40,c=Math.min(5,n-gi*5);
+    for(let j=0;j<Math.min(c,4);j++) s+=`<path d="M${x+6+j*7} 4V30" style="--d:${((k++)*per).toFixed(2)}s"/>`;
+    if(c===5) s+=`<path d="M${x+1} 25L${x+33} 9" style="--d:${((k++)*per).toFixed(2)}s"/>`;}
+  return {svg:`<svg viewBox="0 0 ${Math.max(1,g)*40} 34" style="width:${Math.max(1,g)*2.35}em">${s}</svg>`,k};
+}
+function idCard(role,cls=''){const bad=role==='lurk';return `<div class="idc ${bad?'bad':''} ${cls}" id="idc"><span class="t">Secret role</span>${ROLEART[role]||''}<b class="rn">${roleName(role)}</b><span class="ver">${bad?'A Lurker!':'Not a Lurker'}</span></div>`;}
 function hostVerdict(){
-  const o=H.out,p=o.pid?H.players.get(o.pid):null,last=!!H.winner;
-  const tally=o.tally.length||o.skip?`<p class="tallyl">Votes: ${o.tally.map(t=>`${esc(t.name)} ${t.n}`).join(' · ')}${o.skip?`${o.tally.length?' · ':''}Skip ${o.skip}`:''}</p>`:'';
-  let main;
-  if(p) main=`<div class="spot"><div class="bigpol" id="vp">${pol(p,{rot:2})}</div><p class="headline">The class voted out ${esc(p.name)}…</p><p class="subline" id="vrole" style="opacity:0">${isLurk(p)?`${esc(p.name)} was a Lurker!`:`${esc(p.name)} was ${article(p.role)} ${roleName(p.role)}. Not a Lurker.`}</p>${tally}</div>`;
-  else main=`<div class="spot"><div class="notice paper tape"><p class="headline">${o.reason==='tie'?'A tie. Nobody leaves.':o.reason==='skip'?'The class held off.':'No votes. Nobody leaves.'}</p><p class="subline" style="margin-top:.3em">The Lurkers are still out there.</p></div>${tally}</div>`;
+  const o=H.out,p=o.pid?H.players.get(o.pid):null,last=!!H.winner,lurk=p&&isLurk(p);
+  const rows=[...o.tally.map(t=>({...t,face:t.face!=null?t.face:(H.players.get(t.pid)||{}).face})),...(o.skip?[{skip:true,name:'Skip',n:o.skip}]:[])];
+  const total=rows.reduce((a,r)=>a+r.n,0),per=Math.min(.3,2.4/Math.max(1,total));
+  let k=0;
+  const rowsHTML=rows.map(r=>{const t=tallyMarks(r.n,k,per);k=t.k;return `<div class="trow ${p&&r.pid===p.pid?'top':''} ${r.skip?'skip':''}"><span class="fc">${r.skip?'–':faceSVG(r.face|0)}</span><b class="tn">${esc(r.name)}</b><span class="marks">${t.svg}</span><span class="n">${r.n}</span></div>`;}).join('')||'<p>Nobody voted.</p>';
+  const why=o.reason==='tie'?'A tie at the top, so nobody leaves.':o.reason==='skip'?'Skip got the most votes, so nobody leaves.':'Nobody voted, so nobody leaves.';
+  const right=p?`<div class="outbox"><div class="olab">Voted out</div><div class="opair"><div class="bigpol" id="vp">${pol(p,{rot:-2})}</div>${idCard(p.role)}</div></div>`
+    :`<div class="outbox"><div class="nobody paper tape"><div class="olab">Nobody is voted out</div><p>${why}</p><p class="small">The Lurkers are still out there.</p></div></div>`;
   const toWin=last||H.round>=H.cases.length-1;
-  frame(main,{cls:'center',cue:'The class has voted.',primary:toWin?'See who won':`Night ${H.round+2} falls`,onGo:toWin?toEnd:startNight});
-  if(p) setTimeout(()=>{const box=$('#vp .pol');if(!box||H.phase!=='verdict')return;box.insertAdjacentHTML('beforeend',`<span class="stamp slam ${isLurk(p)?'':'blue'}">${isLurk(p)?'Lurker':'Innocent'}</span>`);box.classList.add('shake','dead');SFX.stamp();setTimeout(()=>isLurk(p)?SFX.reveal():SFX.bad(),350);const vr=$('#vrole');if(vr){vr.style.transition='opacity .6s';vr.style.opacity=1;}},1700);
+  frame(`<section class="tally paper"><h3>Vote count <small>Round ${H.round+1}</small></h3>${rowsHTML}</section>${right}`,
+    {cls:'verdst',cue:p?`Vote result: ${esc(p.name)} is out. Now we see their secret role.`:'Vote result: nobody leaves this round.',primary:toWin?'See who won':`Night ${H.round+2} falls`,onGo:toWin?toEnd:startNight});
+  for(let i=0;i<k;i++) setTimeout(()=>{if(H.phase==='verdict')SFX.tick();},(i*per+.12)*1000);
+  setTimeout(()=>{
+    if(H.phase!=='verdict') return;
+    const top=$('.trow.top'); if(top) top.insertAdjacentHTML('beforeend',CIRC);
+    if(!p){SFX.reveal();return;}
+    setTimeout(()=>{if(H.phase!=='verdict')return;const c=$('#idc');if(c)c.classList.add('show');const b=$('#vp .pol');if(b)b.classList.add('dead');SFX.stamp();setTimeout(()=>lurk?SFX.reveal():SFX.bad(),300);},800);
+  },(k*per+.45)*1000);
 }
 
 /* end */
@@ -1421,8 +1512,8 @@ function renderP(same){
     return pFrame(`<div class="msg"><div class="big">Done for tonight</div><div class="sub">Keep a straight face. Your result shows up after we solve the case together.</div></div>`,{timer:true,now:NOW('Wait for morning.')});
   }
   if(st.phase==='dawn'){
-    if(st.victim&&st.victim.me) return pFrame(`<div class="msg"><div class="mepol">${pol({pid:P.pid,name:P.name,face:P.face},{cls:'dead',inner:'<span class="stamp slam">Confounded</span>'})}</div><div class="big">You were confounded.</div><div class="sub">You’re a ghost now: no talking. Keep solving cases. Your answers still count toward the class evidence.</div></div>`,{now:NOW('Stay silent from now on.')});
-    return pFrame(`<div class="msg"><div class="big">Morning.</div><div class="sub">See what happened overnight.</div></div>`,{now:NOW('Look at the big screen.')});
+    const v=st.victim;
+    return pFrame(newsHTML({victim:v,res:st.dres,round:st.round,me:v&&v.me,cls:'sm'}),{now:NOW(v&&v.me?'You’re a ghost now. Stay silent from now on.':'Read the morning news. Next we solve the case together.')});
   }
   if(st.phase==='review'){
     if(!st.revealed) return pFrame(caseSheet(cs,`<p><b>Your answer:</b> ${st.ans==null?'none filed':LET[st.ans]+'. '+esc(cs.choices[st.ans])}</p>`),{now:NOW('Solve it with the class on the big screen.')});
@@ -1442,9 +1533,11 @@ function renderP(same){
     return;
   }
   if(st.phase==='verdict'){
-    const o=st.out;
-    if(o&&o.me) return pFrame(`<div class="msg"><div class="mepol">${pol({pid:P.pid,name:P.name,face:P.face},{cls:'dead',inner:`<span class="stamp slam ${role==='lurk'?'':'blue'}">${role==='lurk'?'Lurker':'Innocent'}</span>`})}</div><div class="big">The class voted you out.</div><div class="sub">You’re a ghost now: no talking. Keep solving the cases.</div></div>`,{now:NOW('Stay silent from now on.')});
-    return pFrame(`<div class="msg"><div class="big">${o?esc(o.name)+' is out.':'Nobody is out.'}</div><div class="sub">${o?(o.role==='lurk'?'They were a Lurker!':`They were ${article(o.role)} ${roleName(o.role)}.`):'The Lurkers are still hiding.'}</div></div>`,{now:NOW('Look at the big screen.')});
+    const o=st.out,mv=st.myVote;
+    const why=st.reason==='tie'?'A tie at the top, so nobody leaves.':st.reason==='skip'?'Skip got the most votes, so nobody leaves.':'Nobody voted, so nobody leaves.';
+    const myv=mv?`<p class="myv">Your vote: <b>${mv==='skip'?'Skip':esc(mv)}</b></p>`:'';
+    if(o&&o.me) return pFrame(`<div class="sheet vres"><span class="vlab">Vote result</span><h2>The class voted you out.</h2>${idCard(o.role)}<p style="margin:6px 0 0">You’re a ghost now: no talking. Keep solving the cases.</p></div>`,{now:NOW('Stay silent from now on.')});
+    return pFrame(`<div class="sheet vres"><span class="vlab">Vote result</span><h2>${o?esc(o.name)+' is voted out.':'Nobody is voted out.'}</h2>${o?idCard(o.role):`<p style="margin:6px 0 0">${why} The Lurkers are still hiding.</p>`}${myv}</div>`,{now:NOW(o?'Their secret role is revealed. Look at the big screen.':'Look at the big screen.')});
   }
   if(st.phase==='end'){
     const good=st.winner==='res', mine=role?(ROLES[role].bad?!good:good):null;
