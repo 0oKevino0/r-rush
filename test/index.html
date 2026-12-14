@@ -440,6 +440,37 @@ b{font-weight:700}
 .soguide .do{margin-top:5px;font-weight:600}
 .soguide .do::before{content:"Now: ";font-family:var(--marker);color:var(--red);font-weight:400}
 .sonarrow{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:var(--wood2) var(--tex)}
+
+/* solo demo: game-style button tips (spotlight + note) and the button guide */
+.tipring{position:fixed;z-index:50;pointer-events:none;border-radius:6px;box-shadow:0 0 0 3px #f2c23c,0 0 0 100vmax rgba(12,9,6,.52);animation:tippulse 1.3s ease-in-out infinite}
+@keyframes tippulse{50%{box-shadow:0 0 0 7px rgba(242,194,60,.8),0 0 0 100vmax rgba(12,9,6,.52)}}
+.tipb{position:fixed;z-index:51;width:292px;background:var(--paper);color:var(--ink);padding:10px 14px 12px;border-top:5px solid #f2c23c;box-shadow:0 10px 28px rgba(0,0,0,.55);font:14.5px/1.42 var(--type)}
+.tipb .k{display:block;font:700 10.5px var(--type);text-transform:uppercase;letter-spacing:.11em;color:var(--muted)}
+.tipb b{display:block;font:800 17.5px/1.2 var(--type);margin:3px 0}
+.tipb p{margin:0}
+.tipb .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px}
+.tipb .ok{background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:6px 16px;font:700 14px var(--type);cursor:pointer}
+.tipb .skipall{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font:13px var(--type);cursor:pointer}
+.tipb .bar{height:3px;background:#e2d8c6;margin-top:9px}
+.tipb .bar i{display:block;height:100%;background:var(--ink);transform-origin:left;animation:tipbar var(--dur,5.5s) linear forwards}
+@keyframes tipbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.tipb::after{content:"";position:absolute;width:14px;height:14px;background:var(--paper);transform:rotate(45deg)}
+.tipb.up::after{bottom:-7px;left:calc(var(--ax,50%) - 7px)}
+.tipb.down::after{top:-9px;left:calc(var(--ax,50%) - 7px);background:#f2c23c}
+.tipb.right::after{right:-7px;top:calc(var(--ay,50%) - 7px)}
+.bgmod{position:fixed;inset:0;z-index:60;background:rgba(10,8,6,.6);display:grid;place-items:center;padding:20px}
+.bgp{width:min(1040px,100%);max-height:100%;overflow:auto;padding:18px 26px 22px;position:relative}
+.bgp h2{font:28px var(--marker);font-weight:400;margin:0 0 4px}
+.bgp .lede2{margin:0 0 12px;color:var(--muted);font-size:15px}
+.bgp .x{position:absolute;right:14px;top:10px;background:none;border:0;font:700 30px/1 var(--type);color:var(--ink);cursor:pointer}
+.bgc{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
+.bgc h3{font:20px var(--marker);font-weight:400;margin:6px 0 4px;color:var(--red);border-bottom:2px solid var(--ink);padding-bottom:3px}
+.bgr{display:grid;grid-template-columns:10.5em 1fr;gap:12px;padding:6px 0;border-bottom:1.5px dashed var(--rule);font-size:14.5px;line-height:1.38}
+.bgr b{font-weight:800}
+.bgr i{display:block;font-style:normal;font-weight:600;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.sohd .intro{flex:1 1 0;min-width:0}
+.sohd #auto{margin-left:auto}
+@media (max-width:1250px){.sohd .intro{display:none}}
 </style>
 </head>
 <body>
@@ -899,7 +930,7 @@ function botVote(p,t){
 function botThink(p,m){
   if(m.t!=='sync') return;
   const key=m.phase+':'+m.round, did=p._did||(p._did=new Set()), fake={_pid:p.pid};
-  const once=(k,ms,fn)=>{if(did.has(k))return;did.add(k);setTimeout(()=>{if(H.players.get(p.pid)===p)fn();},SOLO?ms*.45:ms);};
+  const once=(k,ms,fn)=>{if(did.has(k))return;did.add(k);const run=()=>{if(H.players.get(p.pid)!==p)return;if(SOLO&&!p.bot&&(H.hold||Date.now()-(H.holdOff||0)<1500)){setTimeout(run,500);return;}fn();};setTimeout(run,SOLO?ms*.45:ms);};
   if(m.phase==='roles'&&!m.peeked) once('peek',600+Math.random()*2500,()=>hostOnMsg(fake,{t:'peek'}));
   if(m.phase==='night'){
     const cs=CASE[m.caseId];
@@ -1019,7 +1050,7 @@ function hostOnMsg(conn,m){
     if(t!=='skip'&&!(H.players.get(t)&&H.players.get(t).alive&&H.players.get(t).role&&t!==p.pid)) return;
     H.votes.set(p.pid,t); SFX.pin(); syncPlayer(p); liveUpdate(); hostSave();
     const voters=aliveP().filter(x=>x.connected);
-    if(voters.length&&voters.every(x=>H.votes.has(x.pid))){clearTimeout(H.pending);H.pending=setTimeout(()=>{if(H.phase==='vote')closeVote();},1600);}
+    if(voters.length&&voters.every(x=>H.votes.has(x.pid))){clearTimeout(H.pending);H.pending=setTimeout(function go(){if(H.phase!=='vote')return;if(H.hold){H.pending=setTimeout(go,700);return;}closeVote();},1600);}
     return;
   }
 }
@@ -1084,7 +1115,7 @@ function nightDone(){
   const N=H.N, ps=plist().filter(p=>p.connected);
   return ps.length>0&&ps.every(p=>N.ans.has(p.pid)&&(!(p.role&&p.alive)||N.act.has(p.pid)));
 }
-function checkNightDone(){ if(H.phase==='night'&&nightDone()){clearTimeout(H.pending);H.pending=setTimeout(()=>{if(H.phase==='night')endNight();},1500);} }
+function checkNightDone(){ if(H.phase==='night'&&nightDone()){clearTimeout(H.pending);H.pending=setTimeout(function go(){if(H.phase!=='night')return;if(H.hold){H.pending=setTimeout(go,700);return;}endNight();},1500);} }
 function endNight(){
   if(H.phase!=='night') return;
   clearTimeout(H.pending);
@@ -1633,7 +1664,7 @@ function renderP(same){
    ========================================================================== */
 function soloHostReady(){
   const ch=soloCh(H.code);
-  ch.onmessage=e=>{const d=e.data||{};if(d.t==='auto'){H.auto=!!d.on;AUTO.key='';if(H.auto)syncAll();soloTell();}};
+  ch.onmessage=e=>{const d=e.data||{};if(d.t==='auto'){H.auto=!!d.on;AUTO.key='';if(H.auto)syncAll();soloTell();}if(d.t==='hold'){H.hold=!!d.on;if(!H.hold)H.holdOff=Date.now();AUTO.key='';}};
   if(!plist().length) addBots(5);
   ch.postMessage({t:'hello'}); soloTell();
 }
@@ -1646,7 +1677,7 @@ function soloTell(){
 /* auto-play: press the big screen's red button after a short pause in each phase */
 const AUTO={key:'',at:0};
 function autoTick(){
-  if(!H.auto||!H.opened) return;
+  if(!H.auto||!H.opened||H.hold) return;
   const ph=H.phase,key=[ph,H.round,H.tut,H.step,H.revealed].join(':');
   if(key!==AUTO.key){AUTO.key=key;AUTO.at=Date.now();}
   const t=Date.now()-AUTO.at,go=()=>{const b=$('[data-primary]');if(b&&!b.disabled){AUTO.key='';b.click();}};
@@ -1672,6 +1703,44 @@ const GUIDE={
   end:['Game over','The game ends when every Lurker is caught, when the Lurkers match the Researchers, or when the last case closes. The report shows class accuracy by topic: what to review before the midterm.']
 };
 const GSTEP=['lobby','tut','roles','night','dawn','review','board','vote','verdict','end'];
+/* button tips for the solo demo: f = which frame (H big screen, P phone), ph = the phases it can show in */
+const TIPS=[
+  {id:'p-join',f:'P',ph:'lobby',sel:'#joinbtn',title:'Join the game',text:'Joins the room shown on the big screen. In class, every student does this on their own phone.'},
+  {id:'h-joinbox',f:'H',ph:'lobby',sel:'.joinbox',title:'How students join',text:'Students scan this QR code, or type the web address and the 4-digit room code.'},
+  {id:'h-start',f:'H',ph:'lobby',sel:'#go',title:'Start: how to play',text:'Shows the class a 4-page tutorial. Press it once everyone’s photo is on the board.'},
+  {id:'h-skipt',f:'H',ph:'lobby',sel:'#skipt',title:'Skip tutorial',text:'Jumps straight to the secret roles, for a class that already knows the rules.'},
+  {id:'h-set',f:'H',ph:'lobby',sel:'#setb',title:'Settings',text:'Choose which Chapter 3 cases to play (one per night) and how many Lurkers there are.'},
+  {id:'h-fs',f:'H',ph:'lobby tut',sel:'#fs',title:'Full screen',text:'Fills the projector. The F key does the same, and M turns the sound on or off.'},
+  {id:'p-help',f:'P',ph:'lobby tut roles',sel:'#hb',title:'? (How to play)',text:'Opens the rules on the phone at any point in the game.'},
+  {id:'h-next',f:'H',ph:'tut',sel:'#go',title:'Next page',text:'Turns the tutorial page, and every phone turns with it. Back goes one page back.'},
+  {id:'p-dos',f:'P',ph:'roles',sel:'#dos',title:'Secret folder',text:'Press and hold to see your secret role. Let go and it hides again, so nobody nearby can peek.'},
+  {id:'h-peek',f:'H',ph:'roles',sel:'#peekc',title:'Who has looked',text:'Counts the students who have seen their role. Each one also gets a ✓ on their photo.'},
+  {id:'h-nightfalls',f:'H',ph:'roles',sel:'#go',title:'Night falls',text:'Starts the first night. Wait until everyone has a ✓.'},
+  {id:'h-track',f:'H',ph:'night',sel:'.track',title:'Round tracker',text:'Shows the round and the step the class is on. The underlined step is happening now.'},
+  {id:'p-answer',f:'P',ph:'night',sel:'.popts',title:'Answer the case',text:'Tap A, B, C or D, then Submit answer. Only a right answer makes your secret power work tonight.'},
+  {id:'p-power',f:'P',ph:'night',sel:'.pick',title:'Use your power',text:'Pick a player, then Confirm. Every role’s power is different; the line above says what yours does. Skip tonight passes.'},
+  {id:'h-done',f:'H',ph:'night',sel:'.filed',title:'Done counter',text:'How many phones are finished. The night ends by itself when everyone is done or the clock runs out.'},
+  {id:'h-more15',f:'H',ph:'night',sel:'#more',title:'+15 s',text:'Gives everyone 15 more seconds tonight.'},
+  {id:'h-endnight',f:'H',ph:'night',sel:'#go',title:'End the night',text:'Ends the night right away, for example if one phone is stuck.'},
+  {id:'p-role',f:'P',ph:'night dawn review board vote verdict',sel:'#rb',title:'My role',text:'Press and hold to check your secret role again at any time.'},
+  {id:'h-solve',f:'H',ph:'dawn',sel:'#go',title:'Solve the case together',text:'Moves from the newspaper to the worked solution of last night’s question.'},
+  {id:'h-pad',f:'H',ph:'review',sel:'.pad',title:'Worked solution',text:'The steps appear one at a time, so the presenters can explain each step before moving on.'},
+  {id:'h-step',f:'H',ph:'review',sel:'#go',title:'Next step',text:'Shows the next step. After the last one it reveals the right answer, how many got it right, and the clue that unlocks.'},
+  {id:'p-result',f:'P',ph:'review',sel:'.notes li.new',title:'Secret result',text:'What your power found tonight. Only you see it: share it in the debate, or keep it to yourself.'},
+  {id:'p-notes',f:'P',ph:'review board vote verdict',sel:'#nb',title:'Notes',text:'All your secret results from every night, plus the public clues. Handy during the debate.'},
+  {id:'h-clue',f:'H',ph:'board',sel:'#evcard',title:'Clue card',text:'The clue the class earned with its accuracy. The red strings point at the suspects it names.'},
+  {id:'h-more30',f:'H',ph:'board',sel:'#more',title:'+30 s',text:'Adds 30 seconds of debate time.'},
+  {id:'h-startvote',f:'H',ph:'board',sel:'#go',title:'Start the vote',text:'Ends the debate and opens voting on every phone.'},
+  {id:'p-vote',f:'P',ph:'vote',sel:'.pick',title:'Vote',text:'Tap the player you suspect. You can change your vote until it closes.'},
+  {id:'p-vskip',f:'P',ph:'vote',sel:'#vskip',title:'Skip',text:'Votes for nobody. If Skip gets the most votes, nobody leaves.'},
+  {id:'h-votes',f:'H',ph:'vote',sel:'.timer',title:'Live votes',text:'Shows how many have voted. A count and small faces appear on each photo as votes come in.'},
+  {id:'h-close',f:'H',ph:'vote',sel:'#go',title:'Close the vote',text:'Closes voting early. It also closes by itself once everyone has voted.'},
+  {id:'h-tally',f:'H',ph:'verdict',sel:'.tally',title:'Vote count',text:'Every vote as a tally mark. The top name is circled and their secret role card flips out.'},
+  {id:'h-nextnight',f:'H',ph:'verdict',sel:'#go',title:'Next night',text:'Starts the next round with a new case.'},
+  {id:'h-report',f:'H',ph:'end',sel:'.report',title:'Report',text:'Who won, the sharpest analysts, and class accuracy for each case: the topics to review before the midterm.'},
+  {id:'h-again',f:'H',ph:'end',sel:'#go',title:'Play again',text:'Goes back to the lobby with the same players.'}
+];
+
 function guideDo(d){
   if(d.auto) return 'Auto-play is on, so just watch. Press Pause at the top to take over.';
   const B=`<b>${esc(d.btn||'the red button')}</b>`;
@@ -1694,7 +1763,7 @@ function soloShell(){
   app.innerHTML=`<div class="solo">
     <header class="sohd"><div class="brand">Lurking <span>Variable</span></div><span class="testchip">Solo demo</span>
       <div class="intro">One person plays the whole game: the big screen is on the left, one student’s phone is on the right, and bots play everyone else.</div>
-      <div class="sp"></div><button class="go" id="auto">Auto-play</button><button class="sec" id="rst">Restart</button></header>
+      <button class="go" id="auto">Auto-play</button><button class="sec" id="tipt">Tips: on</button><button class="sec" id="bgb">Button guide</button><button class="sec" id="rst">Restart</button></header>
     <div class="sobody">
       <div class="socol soscr"><div class="solab">Big screen (the projector) <i>Click its red button to move on</i></div><div class="sobox"><iframe id="fh" title="Big screen" src="${BASE}?host=${code}&solo"></iframe></div>
         <div class="soguide" id="sog"><div class="num">1<small>of 10</small></div><h3>Loading…</h3><p></p></div></div>
@@ -1710,7 +1779,83 @@ function soloShell(){
   };
   ch.onmessage=e=>{const d=e.data||{};if(d.t==='phase')show(d);if(d.t==='hello'&&auto)ch.postMessage({t:'auto',on:true});};
   $('#auto').onclick=()=>setAuto(!auto);
-  $('#rst').onclick=()=>{if(confirm('Start the demo over?'))location.href=BASE+'?solo';};
+  $('#rst').onclick=()=>{if(confirm('Start the demo over?')){sessionStorage.removeItem('lvs-tipseen');location.href=BASE+'?solo';}};
+  /* ---- button tips: one at a time, a yellow spotlight on the button and a note beside it ---- */
+  const TS={cur:null,el:null,ring:null,box:null,t0:0,gone:0,raf:0,timer:0,tries:{}};
+  const seen=()=>{try{return new Set(JSON.parse(sessionStorage.getItem('lvs-tipseen')||'[]'));}catch(e){return new Set();}};
+  const mark=id=>{const z=seen();z.add(id);sessionStorage.setItem('lvs-tipseen',JSON.stringify([...z]));};
+  let tipsOn=sessionStorage.getItem('lvs-tipsoff')!=='1';
+  const frameEl=f=>$(f==='H'?'#fh':'#fp');
+  const fdoc=f=>{try{return frameEl(f).contentDocument;}catch(e){return null;}};
+  const inPhase=t=>last&&t.ph.split(' ').includes(last.phase);
+  const box=(el,f)=>{const r=el.getBoundingClientRect(),fh=frameEl(f).clientHeight;return {r,ok:r.width>2&&r.height>2,inView:f==='H'||(r.bottom>24&&r.top<fh-24)};};
+  const setTips=on=>{tipsOn=on;sessionStorage.setItem('lvs-tipsoff',on?'0':'1');$('#tipt').textContent=on?'Tips: on':'Tips: off';if(!on)tipClose(false);};
+  function tipScan(){
+    if(!tipsOn||TS.cur||!last) return;
+    const z=seen();
+    for(const t of TIPS){
+      if(z.has(t.id)||!inPhase(t)) continue;
+      const d=fdoc(t.f),el=d&&d.querySelector(t.sel); if(!el) continue;
+      const b=box(el,t.f); if(!b.ok) continue;
+      if(!b.inView){el.scrollIntoView({block:'center'});if((TS.tries[t.id]=(TS.tries[t.id]||0)+1)<4)return;continue;}
+      return tipShow(t,el);
+    }
+  }
+  function tipShow(t,el){
+    TS.cur=t;TS.el=el;TS.t0=Date.now();TS.gone=0;
+    TS.ring=document.createElement('div');TS.ring.className='tipring';
+    TS.box=document.createElement('div');TS.box.className='tipb';
+    TS.box.innerHTML=`<span class="k">Button tip ${seen().size+1} of ${TIPS.length} · ${t.f==='H'?'big screen':'phone'}</span><b>${t.title}</b><p>${t.text}</p>${auto?'<div class="bar"><i></i></div>':''}<div class="row"><button class="skipall">Turn tips off</button><button class="ok">Got it</button></div>`;
+    document.body.append(TS.ring,TS.box);
+    TS.box.querySelector('.ok').onclick=()=>tipClose(true);
+    TS.box.querySelector('.skipall').onclick=()=>setTips(false);
+    if(auto){ch.postMessage({t:'hold',on:true});TS.timer=setTimeout(()=>tipClose(true),5500);}
+    tipPlace();
+  }
+  function tipClose(markIt){
+    if(!TS.cur) return; if(markIt) mark(TS.cur.id);
+    cancelAnimationFrame(TS.raf);clearTimeout(TS.timer);TS.ring.remove();TS.box.remove();TS.cur=null;TS.el=null;
+    ch.postMessage({t:'hold',on:false});
+  }
+  function tipPlace(){
+    const t=TS.cur; if(!t) return;
+    let el=TS.el;
+    if(!el||!el.isConnected){const d=fdoc(t.f);el=d&&d.querySelector(t.sel);TS.el=el;}
+    const b=el&&inPhase(t)?box(el,t.f):null;
+    if(!b||!b.ok){
+      /* the button went away (the phase moved on): count the tip as seen if it was up long enough */
+      if(!TS.gone) TS.gone=Date.now();
+      if(Date.now()-TS.gone>450){tipClose(Date.now()-TS.t0>1500);return;}
+    } else {
+      TS.gone=0;
+      const fr=frameEl(t.f).getBoundingClientRect(),r=b.r;
+      const x1=Math.max(fr.left,fr.left+r.left)-6,y1=Math.max(fr.top,fr.top+r.top)-6,x2=Math.min(fr.right,fr.left+r.right)+6,y2=Math.min(fr.bottom,fr.top+r.bottom)+6;
+      Object.assign(TS.ring.style,{left:x1+'px',top:y1+'px',width:Math.max(0,x2-x1)+'px',height:Math.max(0,y2-y1)+'px'});
+      const bw=TS.box.offsetWidth,bh=TS.box.offsetHeight,W=innerWidth,Hh=innerHeight;let L,T,cls;
+      if(t.f==='P'){
+        const phoneBox=frameEl('P').closest('.sobox').getBoundingClientRect();
+        L=Math.max(8,phoneBox.left-bw-20);T=clamp((y1+y2)/2-bh/2,8,Hh-bh-8);cls='right';
+        TS.box.style.setProperty('--ay',clamp((y1+y2)/2-T,16,bh-16)+'px');
+      } else {
+        const above=y1-bh-16>8,below=y2+16+bh<Hh-8,up=(y1+y2)/2>Hh*.45?(above||!below):(!below&&above);
+        T=up?y1-bh-16:below?y2+16:clamp(y2-bh-8,8,Hh-bh-8);cls=up?'up':'down';
+        L=clamp((x1+x2)/2-bw/2,8,W-bw-8);
+        TS.box.style.setProperty('--ax',clamp((x1+x2)/2-L,16,bw-16)+'px');
+      }
+      TS.box.style.left=L+'px';TS.box.style.top=T+'px';TS.box.className='tipb '+cls;
+    }
+    TS.raf=requestAnimationFrame(tipPlace);
+  }
+  setInterval(tipScan,600);
+  $('#tipt').textContent=tipsOn?'Tips: on':'Tips: off';
+  $('#tipt').onclick=()=>setTips(!tipsOn);
+  /* every button on one page */
+  $('#bgb').onclick=()=>{
+    const m=document.createElement('div');m.className='bgmod';
+    const sect=(f,h)=>`<section><h3>${h}</h3>${TIPS.filter(t=>t.f===f).map(t=>`<div class="bgr"><div><b>${t.title}</b><i>${t.ph.split(' ').map(x=>(GUIDE[x]||[x])[0]).join(', ')}</i></div><span>${t.text}</span></div>`).join('')}</section>`;
+    m.innerHTML=`<div class="bgp paper"><button class="x" aria-label="Close">×</button><h2>Button guide</h2><p class="lede2">What every important button does, in the order a game uses them. The grey label says when it appears.</p><div class="bgc">${sect('H','Big screen (presenters)')}${sect('P','Phone (every student)')}</div></div>`;
+    document.body.append(m);m.onclick=e=>{if(e.target===m||e.target.closest('.x'))m.remove();};
+  };
   const fit=()=>{
     const W=innerWidth,Hh=innerHeight,top=$('.sohd').offsetHeight,lab=24,guide=136+8,pad=26;
     const availH=Hh-top-pad-lab-guide-8,phH=Math.round(Hh-top-pad-lab-18);
