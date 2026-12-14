@@ -257,6 +257,8 @@ b{font-weight:700}
 .phd .nm{font:20px/1.1 var(--marker);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{border:1.5px solid rgba(241,235,224,.4);background:none;border-radius:2em;padding:6px 11px;font-size:15px;color:var(--chalk);white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .pill.hot{background:var(--chalk);color:var(--ink);font-weight:700}
+.phd .pill{flex:none}
+.phd .nm{min-width:0}
 .pill.q{width:34px;height:34px;padding:0;display:grid;place-items:center;font-weight:800;flex:none}
 .now{background:rgba(240,228,196,.95);color:var(--ink);padding:9px 14px;font:700 17px/1.35 var(--type);transform:rotate(-.5deg);margin:4px 2px 4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .now b{font:18px var(--marker);color:var(--red);margin-right:6px;font-weight:400}
@@ -412,6 +414,32 @@ b{font-weight:700}
 .vres .idc{opacity:1;transform:none;margin:12px auto 6px;width:auto;max-width:15em;font-size:15px;box-shadow:none;border:1.5px solid var(--rule);border-top-width:9px}
 .vres .idc.bad{border-top-color:var(--red)}
 .vres .myv{margin:10px 0 0;padding-top:8px;border-top:1.5px dashed var(--rule)}
+
+/* solo demo: one page with the big screen and one phone */
+.solo{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--wood2) var(--tex);color:var(--chalk)}
+.sohd{display:flex;align-items:center;gap:14px;padding:8px 18px;background:var(--wood);box-shadow:0 2px 8px rgba(0,0,0,.4);position:relative;z-index:2}
+.sohd .brand{font-size:21px}
+.sohd .intro{font-size:14.5px;color:#d9cfc0;line-height:1.3;max-width:34em}
+.sohd .sp{flex:1}
+.sohd .sec{font-size:15px}
+.sohd .go{font-size:18px;padding:.4em 1.1em}
+.sohd .go.on{background:var(--chalk);color:var(--ink);box-shadow:0 .22em 0 #9c907f}
+.sobody{display:flex;justify-content:center;gap:22px;padding:12px 18px 14px;min-height:0}
+.socol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.solab{font:700 12px var(--type);text-transform:uppercase;letter-spacing:.12em;color:#bfb3a2;display:flex;justify-content:space-between;gap:1em}
+.solab i{font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;color:#9d917f}
+.sobox{box-shadow:0 12px 30px rgba(0,0,0,.55);background:#000;line-height:0}
+.sobox iframe{border:0;display:block}
+.sophone .sobox{border:9px solid #0b0a08;border-radius:30px;overflow:hidden;box-shadow:0 0 0 1.5px #3a322a,0 12px 30px rgba(0,0,0,.55)}
+.soguide{color:var(--ink);background:var(--paper);box-shadow:var(--sh);padding:10px 16px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-content:start;height:136px;overflow:auto;transform:rotate(-.3deg)}
+.soguide .num{grid-row:span 3;font:800 34px/1 var(--type);color:var(--red);padding-top:2px;min-width:1.2em;text-align:center}
+.soguide .num small{display:block;font:700 10px var(--type);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.soguide h3{font:21px/1.15 var(--marker);margin:0 0 3px;font-weight:400}
+.soguide h3 span{font:700 13px var(--type);color:var(--muted);margin-left:.6em;letter-spacing:.02em}
+.soguide p{margin:0;font-size:14.5px;line-height:1.36}
+.soguide .do{margin-top:5px;font-weight:600}
+.soguide .do::before{content:"Now: ";font-family:var(--marker);color:var(--red);font-weight:400}
+.sonarrow{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:var(--wood2) var(--tex)}
 </style>
 </head>
 <body>
@@ -422,10 +450,13 @@ const app=document.getElementById('app');
 const params=new URLSearchParams(location.search);
 const BASE=location.origin+location.pathname;
 const TEST=/\/test\/(index\.html)?$/.test(location.pathname)||params.has('test');
-const PREFIX=TEST?'lurk-test-':'lurk-v3-';
-const KEY=TEST?'lvt-':'lv-';
+/* ?solo: one person plays the whole game in one tab (big screen + one phone + practice bots), with no internet room */
+const SOLO=params.has('solo');
+const KEEP=SOLO?'&solo':'';
+const PREFIX=SOLO?'lurk-solo-':TEST?'lurk-test-':'lurk-v3-';
+const KEY=SOLO?'lvs-':TEST?'lvt-':'lv-';
 /* on the test site each browser tab is its own player, so one computer can play several phones */
-const PST=TEST?sessionStorage:localStorage;
+const PST=TEST||SOLO?sessionStorage:localStorage;
 const NIGHT_MS=50000, DEBATE_MS=50000, VOTE_MS=30000;
 
 /* ---------------- utilities ---------------- */
@@ -736,8 +767,53 @@ function openGuide(){
 }
 
 /* ---------------- networking helpers ---------------- */
+
+/* ---------------- solo mode: an in-tab stand-in for PeerJS (BroadcastChannel between the frames) ---------------- */
+class LocalConn{
+  constructor(peer,remote,cid){this.peer=peer;this.remote=remote;this.cid=cid;this.open=false;this.h={};}
+  on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this;}
+  emit(e,...a){for(const f of this.h[e]||[]){try{f(...a);}catch(x){console.error(x);}}}
+  send(m){if(this.open)this.peer.post({k:'data',to:this.remote,cid:this.cid,m});}
+  close(){if(!this.open)return;this.open=false;this.peer.post({k:'close',to:this.remote,cid:this.cid});this.peer.conns.delete(this.cid);this.emit('close');}
+}
+class LocalPeer{
+  constructor(id){
+    this.id=typeof id==='string'?id:'ph-'+Math.random().toString(36).slice(2,10);
+    this.open=false;this.destroyed=false;this.disconnected=false;this.h={};this.conns=new Map();this.taken=false;
+    this.ch=new BroadcastChannel('lvs-net');this.ch.onmessage=e=>this.onmsg(e.data||{});
+    this.post({k:'claim',id:this.id});
+    setTimeout(()=>{if(this.destroyed)return;if(this.taken){this.emit('error',{type:'unavailable-id'});return;}this.open=true;this.emit('open',this.id);},180);
+    addEventListener('pagehide',()=>this.destroy());
+  }
+  post(d){if(!this.destroyed){try{this.ch.postMessage({...d,from:this.id});}catch(e){}}}
+  on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this;}
+  emit(e,...a){for(const f of this.h[e]||[]){try{f(...a);}catch(x){console.error(x);}}}
+  onmsg(d){
+    if(this.destroyed) return;
+    if(d.k==='claim'&&d.id===this.id&&this.open){this.post({k:'taken',id:this.id});return;}
+    if(d.k==='taken'&&d.id===this.id&&!this.open){this.taken=true;return;}
+    if(d.to!==this.id) return;
+    if(d.k==='conn'){const c=new LocalConn(this,d.from,d.cid);this.conns.set(d.cid,c);c.open=true;this.emit('connection',c);this.post({k:'ack',to:d.from,cid:d.cid});c.emit('open');return;}
+    const c=this.conns.get(d.cid); if(!c) return;
+    if(d.k==='ack'){clearTimeout(c.t);c.open=true;c.emit('open');}
+    else if(d.k==='data'&&c.open) c.emit('data',d.m);
+    else if(d.k==='close'){c.open=false;this.conns.delete(d.cid);c.emit('close');}
+  }
+  connect(remote){
+    const cid=Math.random().toString(36).slice(2,12),c=new LocalConn(this,remote,cid);this.conns.set(cid,c);
+    this.post({k:'conn',to:remote,cid});
+    c.t=setTimeout(()=>{if(!c.open){this.conns.delete(cid);this.emit('error',{type:'peer-unavailable'});}},1500);
+    return c;
+  }
+  reconnect(){}
+  destroy(){if(this.destroyed)return;for(const c of [...this.conns.values()])c.close();this.destroyed=true;this.open=false;try{this.ch.close();}catch(e){}}
+}
+const makePeer=(...a)=>SOLO?new LocalPeer(...a):new Peer(...a);
+/* the guide channel links the solo page, its big screen and its phone */
+let GCH=null;
+function soloCh(code){if(!SOLO||GCH)return GCH;GCH=new BroadcastChannel('lvs-guide-'+code);return GCH;}
 function needPeer(){
-  if(window.Peer) return true;
+  if(SOLO||window.Peer) return true;
   app.innerHTML=`<div class="P"><div class="msg"><div class="big">Can’t load the game engine</div><div class="sub">The networking library didn’t load. Check the internet (or switch between Wi-Fi and cellular), then reload.</div><button class="btn" onclick="location.reload()">Reload</button></div></div>`;
   return false;
 }
@@ -757,12 +833,12 @@ function landing(pref){
     <p class="lede">A Chapter 3 review game. Solve the cases, find the hidden Lurkers, and vote them out. <button type="button" class="linkbtn" id="howb">How to play</button></p>
     <form id="jf" autocomplete="off">
       <label class="field"><span>Room code</span><input class="code" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" value="${esc(pref||'')}"></label>
-      <label class="field"><span>Nickname</span><input id="name" maxlength="14" placeholder="e.g. Sam" value="${esc(saved.name||'')}"></label>
+      <label class="field"><span>Nickname</span><input id="name" maxlength="14" placeholder="e.g. Sam" value="${esc(saved.name||(SOLO?'Teacher':''))}"></label>
       <div class="field"><span>Pick your character</span><div class="avpick" id="avp">${AVATARS.map((a,i)=>`<button type="button" data-a="${i}" aria-label="${a.name}" class="${face%nA===i?'on':''}">${faceSVG(i+nA*col)}</button>`).join('')}</div></div>
       <button class="btn red" type="submit" id="joinbtn">Join the game</button>
       <div class="err" id="err"></div>
     </form>
-    <p style="font-size:15px;color:#cfc5b8;margin-top:14px">Presenting? <a class="link" href="?host">Open the big screen</a>${TEST?'<br><b style="color:var(--hl)">Test site:</b> rooms here are for practice.':''}</p>
+    ${SOLO?'':`<p style="font-size:15px;color:#cfc5b8;margin-top:14px">Presenting? <a class="link" href="?host">Open the big screen</a><br>Teacher? <a class="link" href="?solo">Try the whole game alone</a>${TEST?'<br><b style="color:var(--hl)">Test site:</b> rooms here are for practice.':''}</p>`}
   </div>`;
   const nameEl=$('#name'),codeEl=$('#code');
   $$('#avp button').forEach(b=>b.onclick=()=>{face=(+b.dataset.a)+nA*col;$$('#avp button').forEach(x=>x.classList.toggle('on',x===b));buzz(8);});
@@ -799,7 +875,7 @@ function uniqueFace(face,pid){
 function freshFace(){const nA=AVATARS.length,usedA=new Set(plist().map(x=>x.face%nA));const free=[...Array(nA).keys()].filter(a=>!usedA.has(a));const a=free.length?pickOne(free):Math.floor(Math.random()*nA);return uniqueFace(a+nA*Math.floor(Math.random()*AV_BG.length),null);}
 const autoLurk=n=>n<=7?1:n<=15?2:3;
 function lurkCount(){const n=plist().length;return clamp(H.nLurk??autoLurk(n),1,Math.max(1,Math.floor((n-1)/2)));}
-function send(p,m){if(p.bot){setTimeout(()=>botThink(p,m),0);return;}if(p.conn&&p.conn.open){try{p.conn.send(m);}catch(e){}}}
+function send(p,m){if(p.bot){setTimeout(()=>botThink(p,m),0);return;}if(SOLO&&H.auto&&m.t==='sync')setTimeout(()=>botThink(p,m),0);if(p.conn&&p.conn.open){try{p.conn.send(m);}catch(e){}}}
 /* ---------- practice bots (test site only) ---------- */
 const BOTN=['Ada','Bo','Cy','Dot','Eli','Fin','Gia','Hux','Ivo','Jun','Kit','Lu'];
 function addBots(n){
@@ -823,7 +899,7 @@ function botVote(p,t){
 function botThink(p,m){
   if(m.t!=='sync') return;
   const key=m.phase+':'+m.round, did=p._did||(p._did=new Set()), fake={_pid:p.pid};
-  const once=(k,ms,fn)=>{if(did.has(k))return;did.add(k);setTimeout(()=>{if(H.players.get(p.pid)===p)fn();},ms);};
+  const once=(k,ms,fn)=>{if(did.has(k))return;did.add(k);setTimeout(()=>{if(H.players.get(p.pid)===p)fn();},SOLO?ms*.45:ms);};
   if(m.phase==='roles'&&!m.peeked) once('peek',600+Math.random()*2500,()=>hostOnMsg(fake,{t:'peek'}));
   if(m.phase==='night'){
     const cs=CASE[m.caseId];
@@ -842,7 +918,7 @@ const hostSave=throttle(()=>{try{
 const WANT=(()=>{const c=(params.get('host')||'').replace(/\D/g,'');return /^[1-9]\d{3}$/.test(c)?c:null;})();
 function startHost(){
   if(!needPeer()) return;
-  let s=null; try{s=JSON.parse(localStorage.getItem(KEY+'host')||'null');}catch(e){}
+  let s=null; try{if(!SOLO)s=JSON.parse(localStorage.getItem(KEY+'host')||'null');}catch(e){}
   const recent=s&&Date.now()-s.t<3*3600e3;
   if(recent&&s.players&&s.players.length&&s.phase!=='lobby'){
     app.innerHTML=`<div class="P land"><h1>Resume the<br><span>last game?</span></h1><p class="lede">Room ${esc(s.code)} · ${s.players.length} players · ${s.phase==='end'?'finished':s.phase==='tut'?'how to play':s.phase==='roles'?'handing out roles':'night '+(s.round+1)+' of '+s.cases.length}</p><button class="btn red" id="res">Resume game</button><button class="btn dk" id="new">Start a new game</button></div>`;
@@ -873,8 +949,8 @@ function hostBusy(resume){
 function openHostPeer(resume,tries=0){
   if(!H.code) H.code=String(1000+Math.floor(Math.random()*9000));
   app.innerHTML=`<div class="P"><div class="msg"><div class="spinner"></div><div class="big">Opening room ${esc(H.code)}…</div><div class="sub">${tries?'This room is still in use, maybe by a tab that just closed. Trying again…':'Connecting to the game network.'}</div></div></div>`;
-  const peer=new Peer(PREFIX+H.code,{debug:1}); H.peer=peer;
-  peer.on('open',()=>{H.opened=true;try{history.replaceState(null,'',BASE+'?host='+H.code);}catch(e){}render();hostSave();});
+  const peer=makePeer(PREFIX+H.code,{debug:1}); H.peer=peer;
+  peer.on('open',()=>{H.opened=true;try{history.replaceState(null,'',BASE+'?host='+H.code+KEEP);}catch(e){}render();hostSave();if(SOLO)soloHostReady();});
   peer.on('connection',conn=>{conn.on('data',m=>hostOnMsg(conn,m));conn.on('close',()=>hostConnGone(conn));conn.on('error',()=>hostConnGone(conn));});
   peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{peer.reconnect();}catch(e){}},1000);});
   peer.on('error',err=>{
@@ -921,6 +997,7 @@ function hostOnMsg(conn,m){
     p.conn=conn; p.connected=true; conn._pid=pid;
     syncPlayer(p); hostSave();
     if(H.phase==='lobby') lobbyWall(); else liveUpdate();
+    if(SOLO) soloTell();
     return;
   }
   const p=H.players.get(conn._pid); if(!p) return;
@@ -1086,6 +1163,7 @@ function backToLobby(){
   render(); syncAll(); hostSave();
 }
 function hostTick(){
+  if(SOLO) autoTick();
   const c=$('#clock'); if(c&&(H.phase==='night'||H.phase==='board'||H.phase==='vote')){const left=H.endsAt-Date.now();c.textContent=mmss(left);c.classList.toggle('low',left<10000);}
   if(H.phase==='night'&&Date.now()>=H.endsAt) endNight();
   if(H.phase==='vote'&&Date.now()>=H.endsAt) closeVote();
@@ -1109,7 +1187,7 @@ function track(){
 function frame(main,o={}){
   const url=joinURL(H.code);
   app.innerHTML=`<div class="H ${o.night?'night':''}">
-    <header class="hd"><div class="brand">Lurking <span>Variable</span></div>${TEST?'<span class="testchip">Test site</span>':''}${track()}<div class="rd" id="rdl">${rdLabel()}</div><button class="ib" id="snd" title="Sound (M)">${SFX.on?IC.snd:IC.mute}</button><button class="ib" id="fs" title="Full screen (F)">${IC.fs}</button></header>
+    <header class="hd"><div class="brand">Lurking <span>Variable</span></div>${SOLO?'<span class="testchip">Solo demo</span>':TEST?'<span class="testchip">Test site</span>':''}${track()}<div class="rd" id="rdl">${rdLabel()}</div><button class="ib" id="snd" title="Sound (M)">${SFX.on?IC.snd:IC.mute}</button><button class="ib" id="fs" title="Full screen (F)">${IC.fs}</button></header>
     <div class="cue" id="cue">${o.cue?`<b>Now:</b>${o.cue}`:''}</div>
     <main class="stage ${o.cls||''}" id="stage">${o.dawn?'<div class="sunrise"></div>':''}${main}<svg class="strings" id="strings"></svg></main>
     <footer class="ft">${H.phase==='lobby'?'':`<div class="joinmini"><div class="q">${qrSVG(url)}</div><div>Join at <b>${esc(prettyURL(url))}</b><br>room <b>${esc(H.code)}</b></div></div>`}<div class="sp"></div>${o.extra||''}${o.primary?`<button class="go" id="go" data-primary>${o.primary}</button>`:''}</footer></div>`;
@@ -1122,8 +1200,10 @@ function setCue(t){const c=$('#cue');if(c)c.innerHTML=`<b>Now:</b>${t}`;}
 function render(){
   if(!H.opened) return;
   ({lobby:hostLobby,tut:hostTut,roles:hostRoles,night:hostNight,dawn:hostDawn,review:hostReview,board:hostBoard,vote:hostBoard,verdict:hostVerdict,end:hostEnd})[H.phase]();
+  if(SOLO) soloTell();
 }
 function liveUpdate(){
+  if(SOLO) soloTell();
   const rd=$('#rdl'); if(rd) rd.textContent=rdLabel();
   if(H.phase==='roles'){const ps=roled();$$('.pol[data-pid]').forEach(el=>{const p=H.players.get(el.dataset.pid);if(p&&p.peeked&&!el.querySelector('.tick'))el.insertAdjacentHTML('beforeend','<i class="tick">✓</i>');});const c=$('#peekc');if(c)c.textContent=`${ps.filter(p=>p.peeked).length} of ${ps.length} have seen their role`;return;}
   if(H.phase==='night'){const ps=plist().filter(p=>p.connected),N=H.N;const done=ps.filter(p=>N.ans.has(p.pid)&&(!(p.role&&p.alive)||N.act.has(p.pid))).length;const f=$('#nf'),t=$('#nt');if(f)f.textContent=done;if(t)t.textContent=ps.length;return;}
@@ -1138,15 +1218,15 @@ function hostLobby(){
     <section class="intro paper tape">
       <h1 class="title">Lurking<br><span>Variable</span></h1>
       <p class="lede">A Chapter 3 review game. Solve the cases, find the hidden Lurkers, and vote them out.</p>
-      <div class="joinbox"><div class="qr">${qrSVG(joinURL(H.code))}</div><div><div class="lbl">Scan, or go to</div><div class="url">${esc(prettyURL(joinURL(H.code)))}</div><div class="lbl" style="margin-top:.5em">Room code</div><div class="code">${esc(H.code)}</div></div></div>
+      <div class="joinbox"><div class="qr">${qrSVG(SOLO?BASE:joinURL(H.code))}</div><div><div class="lbl">${SOLO?'In class, students scan this. Here, use the phone on the right.':'Scan, or go to'}</div><div class="url">${esc(prettyURL(joinURL(H.code)))}</div><div class="lbl" style="margin-top:.5em">Room code</div><div class="code">${esc(H.code)}</div></div></div>
       <p class="meta1" id="meta1">${lobbyMeta()}</p>
     </section>
     <section class="wallwrap" id="ww"><div class="wall" id="wall"></div><div class="emptyhint" id="empty">Waiting for<br>players…</div></section>`,
     {cls:'lobby',cue:'Scan the QR code, type a nickname, and pick a character.',primary:'Start: how to play',onGo:startTut,
-     extra:(TEST?`<button class="sec" id="addb">+5 practice bots</button><button class="sec" id="tph">Open a test phone</button>${plist().some(p=>p.bot)?'<button class="sec" id="rmb">Remove bots</button>':''}`:'')+'<button class="sec" id="setb">Settings</button><button class="sec" id="skipt">Skip tutorial</button>'});
+     extra:(TEST||SOLO?`<button class="sec" id="addb">+5 practice bots</button>${SOLO?'':'<button class="sec" id="tph">Open a test phone</button>'}${plist().some(p=>p.bot)?'<button class="sec" id="rmb">Remove bots</button>':''}`:'')+'<button class="sec" id="setb">Settings</button><button class="sec" id="skipt">Skip tutorial</button>'});
   $('#skipt').onclick=startGame;
   $('#setb').onclick=openSettings;
-  if(TEST){$('#addb').onclick=()=>addBots(5);$('#tph').onclick=()=>window.open(joinURL(H.code),'_blank','noopener,width=420,height=860');const rb=$('#rmb');if(rb)rb.onclick=removeBots;}
+  if(TEST||SOLO){$('#addb').onclick=()=>addBots(5);const tp=$('#tph');if(tp)tp.onclick=()=>window.open(joinURL(H.code),'_blank','noopener,width=420,height=860');const rb=$('#rmb');if(rb)rb.onclick=removeBots;}
   lobbyWall();
 }
 function openSettings(){
@@ -1275,6 +1355,7 @@ function hostDawn(){
 /* review */
 function updatePrimary(){
   const b=$('#go'); if(!b) return; const cs=curCase();
+  if(SOLO) setTimeout(soloTell,0);
   b.textContent=H.step<cs.steps.length?`Next step (${H.step+1} of ${cs.steps.length})`:!H.revealed?'Reveal the answer':H.winner?'Case closed':'Show the clue';
 }
 function hostReview(){
@@ -1392,7 +1473,7 @@ function startPlayer(code,name,face){
   P.pid=PST.getItem(KEY+'pid')||(Math.random().toString(36).slice(2)+Date.now().toString(36)); PST.setItem(KEY+'pid',P.pid);
   PST.setItem(KEY+'player',JSON.stringify({code,name,face,t:Date.now()}));
   Object.assign(P,{code,name,face});
-  history.replaceState(null,'',BASE+'?join='+code);
+  history.replaceState(null,'',BASE+'?join='+code+KEEP);
   pMsg('<div class="spinner"></div>',`Joining room ${esc(code)}…`,'Connecting to the big screen.');
   connectPlayer();
   const tick=()=>{const tb=$('#tb');if(tb&&P.st&&(P.st.phase==='night'||P.st.phase==='vote'))tb.style.width=(clamp((P.deadline-performance.now())/P.duration,0,1)*100)+'%';requestAnimationFrame(tick);};
@@ -1411,7 +1492,7 @@ function connectPlayer(){
   };
   if(P.peer&&!P.peer.destroyed&&P.peer.open){go();return;}
   if(P.peer){try{P.peer.destroy();}catch(e){}}
-  P.peer=new Peer({debug:1});
+  P.peer=makePeer({debug:1});
   P.peer.on('open',go);
   P.peer.on('disconnected',()=>{if(!P.peer.destroyed)try{P.peer.reconnect();}catch(e){}});
   P.peer.on('error',err=>{
@@ -1546,12 +1627,109 @@ function renderP(same){
   }
 }
 
+
+/* ==========================================================================
+   SOLO DEMO (one person, one tab)
+   ========================================================================== */
+function soloHostReady(){
+  const ch=soloCh(H.code);
+  ch.onmessage=e=>{const d=e.data||{};if(d.t==='auto'){H.auto=!!d.on;AUTO.key='';if(H.auto)syncAll();soloTell();}};
+  if(!plist().length) addBots(5);
+  ch.postMessage({t:'hello'}); soloTell();
+}
+function soloTell(){
+  const ch=GCH; if(!ch||!H.opened) return;
+  const me=plist().find(p=>!p.bot), b=$('#go');
+  ch.postMessage({t:'phase',phase:H.phase,round:H.round,rounds:H.cases.length,tut:H.tut|0,tuts:TUT.length,revealed:!!H.revealed,
+    joined:!!me,peeked:!!(me&&me.peeked),alive:!!(me&&me.alive),btn:b?b.textContent:'',auto:!!H.auto,winner:H.winner||null});
+}
+/* auto-play: press the big screen's red button after a short pause in each phase */
+const AUTO={key:'',at:0};
+function autoTick(){
+  if(!H.auto||!H.opened) return;
+  const ph=H.phase,key=[ph,H.round,H.tut,H.step,H.revealed].join(':');
+  if(key!==AUTO.key){AUTO.key=key;AUTO.at=Date.now();}
+  const t=Date.now()-AUTO.at,go=()=>{const b=$('[data-primary]');if(b&&!b.disabled){AUTO.key='';b.click();}};
+  const wait={lobby:plist().some(p=>!p.bot)?2500:7000,tut:4500,roles:4500,night:30000,dawn:6000,review:H.revealed?5500:2800,board:6500,vote:16000,verdict:7500}[ph];
+  if(ph==='end'){H.auto=false;soloTell();return;}
+  if(wait&&t>wait) go();
+}
+function soloPhone(code){
+  const ch=soloCh(code);
+  ch.onmessage=e=>{const d=e.data||{};if(d.t==='auto'&&d.on){const f=$('#jf');if(f)f.requestSubmit();}};
+  ch.postMessage({t:'hello'});
+}
+const GUIDE={
+  lobby:['Join','Students scan the QR code on the big screen and pick a nickname and an animal. In this demo, 5 practice bots play the other students, and you play one student on the phone at the right.'],
+  tut:['How to play','Four short pages explain the two teams, the secret roles, and how one round works. The presenters read them aloud; every phone shows the same page.'],
+  roles:['Secret roles','Each phone gets a secret role: Researchers (most of the class), one Statistician, one Reviewer, and the hidden Lurkers. Only the owner can see it.'],
+  night:['Night','Every student answers the same Chapter 3 multiple-choice question on their phone, then uses their secret power on another player. A wrong answer makes the power fail, so the statistics matter.'],
+  dawn:['Morning news','The newspaper shows whether the Lurkers removed someone overnight. A removed player becomes a ghost: they keep answering questions but can’t talk.'],
+  review:['Solve together','The teaching part. The presenters work the question step by step, then reveal the answer and the class accuracy. 70% or more correct unlocks a strong clue; 40% or more, a weak one.'],
+  board:['Debate','The clue card narrows down who the Lurkers might be. Students argue out loud, using the clue and the private notes on their phones.'],
+  vote:['Vote','Everyone votes on their phone for the player they suspect. Most votes is out; a tie means nobody leaves.'],
+  verdict:['Result','The tally sheet counts the votes, and the voted-out player’s secret role card is revealed. Then the next night begins.'],
+  end:['Game over','The game ends when every Lurker is caught, when the Lurkers match the Researchers, or when the last case closes. The report shows class accuracy by topic: what to review before the midterm.']
+};
+const GSTEP=['lobby','tut','roles','night','dawn','review','board','vote','verdict','end'];
+function guideDo(d){
+  if(d.auto) return 'Auto-play is on, so just watch. Press Pause at the top to take over.';
+  const B=`<b>${esc(d.btn||'the red button')}</b>`;
+  const ghost=d.joined&&!d.alive&&!['lobby','tut','roles'].includes(d.phase);
+  switch(d.phase){
+    case 'lobby': return d.joined?`Press ${B} on the big screen.`:'On the phone, tap <b>Join the game</b>. Your photo appears on the big screen.';
+    case 'tut': return `Read the page, then press ${B} on the big screen.`;
+    case 'roles': return d.peeked?`Press ${B} on the big screen.`:'On the phone, press and hold the folder to see your secret role.';
+    case 'night': return ghost?'You are a ghost: answer the question on the phone. The night ends when everyone is done.':'On the phone: answer the question, then pick a player for your power. The night ends by itself when everyone is done.';
+    case 'review': return d.revealed?`Your phone now shows your secret result. Then press ${B}.`:`Press ${B} on the big screen to show each step.`;
+    case 'board': return `In class this takes about a minute. Press ${B} when you’re ready.`;
+    case 'vote': return ghost?'Ghosts don’t vote. The vote closes when everyone has voted.':'On the phone, tap who you think is a Lurker. The vote closes when everyone has voted.';
+    case 'end': return `Press ${B} on the big screen, or <b>Restart</b> at the top.`;
+    default: return `Press ${B} on the big screen.`;
+  }
+}
+function soloShell(){
+  const code=String(1000+Math.floor(Math.random()*9000));
+  document.title='Solo demo · Lurking Variable';
+  app.innerHTML=`<div class="solo">
+    <header class="sohd"><div class="brand">Lurking <span>Variable</span></div><span class="testchip">Solo demo</span>
+      <div class="intro">One person plays the whole game: the big screen is on the left, one student’s phone is on the right, and bots play everyone else.</div>
+      <div class="sp"></div><button class="go" id="auto">Auto-play</button><button class="sec" id="rst">Restart</button></header>
+    <div class="sobody">
+      <div class="socol soscr"><div class="solab">Big screen (the projector) <i>Click its red button to move on</i></div><div class="sobox"><iframe id="fh" title="Big screen" src="${BASE}?host=${code}&solo"></iframe></div>
+        <div class="soguide" id="sog"><div class="num">1<small>of 10</small></div><h3>Loading…</h3><p></p></div></div>
+      <div class="socol sophone"><div class="solab">A student’s phone</div><div class="sobox"><iframe id="fp" title="Phone" src="${BASE}?join=${code}&solo"></iframe></div></div>
+    </div></div>`;
+  const ch=soloCh(code); let auto=false,last=null;
+  const setAuto=on=>{auto=on;const b=$('#auto');b.textContent=on?'Pause auto-play':'Auto-play';b.classList.toggle('on',on);ch.postMessage({t:'auto',on});};
+  const show=d=>{
+    last=d; const g=GUIDE[d.phase]||['',''],i=GSTEP.indexOf(d.phase)+1;
+    const rd=['night','dawn','review','board','vote','verdict'].includes(d.phase)?`<span>Round ${d.round+1} of ${d.rounds}</span>`:d.phase==='tut'?`<span>Page ${d.tut+1} of ${d.tuts}</span>`:'';
+    $('#sog').innerHTML=`<div class="num">${i}<small>of 10</small></div><h3>${g[0]}${rd}</h3><p>${g[1]}</p><p class="do">${guideDo(d)}</p>`;
+    if(d.auto!==auto){auto=d.auto;const b=$('#auto');b.textContent=auto?'Pause auto-play':'Auto-play';b.classList.toggle('on',auto);}
+  };
+  ch.onmessage=e=>{const d=e.data||{};if(d.t==='phase')show(d);if(d.t==='hello'&&auto)ch.postMessage({t:'auto',on:true});};
+  $('#auto').onclick=()=>setAuto(!auto);
+  $('#rst').onclick=()=>{if(confirm('Start the demo over?'))location.href=BASE+'?solo';};
+  const fit=()=>{
+    const W=innerWidth,Hh=innerHeight,top=$('.sohd').offsetHeight,lab=24,guide=136+8,pad=26;
+    const availH=Hh-top-pad-lab-guide-8,phH=Math.round(Hh-top-pad-lab-18);
+    const w=Math.floor(Math.max(320,Math.min(W-76-340,availH*16/9))),h=Math.floor(w*9/16);
+    const phW=Math.round(clamp(W-76-w,300,400));
+    const fh=$('#fh'),fp=$('#fp');fh.style.width=w+'px';fh.style.height=h+'px';$('#sog').style.width=w+'px';
+    fp.style.width=phW+'px';fp.style.height=Math.max(420,phH)+'px';
+  };
+  fit(); addEventListener('resize',fit);
+}
+
 /* ==========================================================================
    BOOT
    ========================================================================== */
-if(params.has('host')) startHost();
+if(SOLO&&!params.has('host')&&!params.has('join')) soloShell();
+else if(params.has('host')) startHost();
 else{
   const code=(params.get('join')||'').replace(/\D/g,'').slice(0,4);
+  if(SOLO&&code) soloPhone(code);
   let saved=null; try{saved=JSON.parse(PST.getItem(KEY+'player')||'null');}catch(e){}
   if(code&&saved&&saved.code===code&&saved.name&&Date.now()-saved.t<3*3600e3) startPlayer(code,saved.name,saved.face||newFace());
   else landing(code);
